@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Images to PDF – Convert JPG to PDF Online Free | ToolNest</title>
+<meta name="description" content="Convert multiple images (JPG, PNG) into one PDF file for free. Reorder pages, choose A4 or Letter size. Works in your browser — no upload.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="images-to-pdf">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › PDF Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-pdf">📄</div>
+    <div><h1>Images to PDF</h1><p>Turn your photos and scans into a single PDF file.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" accept="image/*" multiple>
+      <div class="big">🖼️</div><strong>Drop images here or click to choose</strong>
+      <small>Add as many as you like — you can reorder them</small>
+    </div>
+    <ul class="file-list" id="list"></ul>
+    <div id="opts" class="hidden">
+      <div class="row mt">
+        <div class="field"><label for="size">Page size</label>
+          <select id="size"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Same as image</option></select></div>
+        <div class="field"><label for="orient">Orientation</label>
+          <select id="orient"><option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+        <div class="field"><label for="margin">Margin</label>
+          <select id="margin"><option value="0">None</option><option value="10" selected>Small</option><option value="25">Large</option></select></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="make">📄 Create PDF</button>
+        <button class="btn ghost" id="more">➕ Add more images</button>
+        <button class="btn ghost" id="clear">Clear</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="privacy-note">🔒 Photos are sent to our server to build the PDF, then deleted right away.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Add your images (photos of notes, documents, receipts…).</li>
+      <li>Use ↑ ↓ to put pages in the right order.</li>
+      <li>Choose page size and margin.</li>
+      <li>Click <b>Create PDF</b> — it downloads automatically.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Is there a limit on images?</summary><p>No fixed limit. Very many large photos may be slow on older phones — compress them first with our Image Compressor.</p></details>
+      <details><summary>What does "Auto" orientation do?</summary><p>Each page turns sideways automatically if the image is wider than it is tall.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let items = [];
+  TN.dropzone($('drop'), async files => {
+    for (const file of files) {
+      try { items.push({ file, img: await TN.loadImage(file) }); } catch (e) { TN.toast('⚠️ Could not open ' + file.name); }
+    }
+    renderList();
+  }, 'image/');
+  $('more').onclick = () => $('drop').querySelector('input').click();
+
+  function renderList() {
+    $('list').innerHTML = '';
+    items.forEach((it, i) => {
+      const li = document.createElement('li'); li.className = 'file-item';
+      li.innerHTML = `<img src="${it.img.src}" alt=""><div class="meta"><div class="name">Page ${i + 1} — ${TN.esc(it.file.name)}</div>
+        <div class="sub">${it.img.naturalWidth}×${it.img.naturalHeight} · ${TN.formatBytes(it.file.size)}</div></div>
+        <div class="ops"><button class="btn ghost small" data-a="up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="btn ghost small" data-a="down" ${i === items.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="btn ghost small" data-a="del">✕</button></div>`;
+      li.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'del') items.splice(i, 1);
+        else { const j = a === 'up' ? i - 1 : i + 1; [items[i], items[j]] = [items[j], items[i]]; }
+        renderList();
+      });
+      $('list').append(li);
+    });
+    $('opts').classList.toggle('hidden', !items.length);
+    $('drop').classList.toggle('hidden', items.length > 0);
+  }
+
+  $('make').onclick = async () => {
+    const btn = $('make'); btn.disabled = true;
+    $('status').textContent = 'Uploading…';
+    try {
+      const fd = new FormData();
+      items.forEach(it => fd.append('files', it.file));       // order of the list = order of the pages
+      fd.append('size', $('size').value); fd.append('orientation', $('orient').value); fd.append('margin', $('margin').value);
+      const r = await TN.upload('/api/pdf/from-images', fd, p => { $('status').textContent = p < 1 ? 'Uploading… ' + Math.round(p * 100) + '%' : 'Creating PDF on the server…'; });
+      TN.download(r.blob, 'ToolNest-images.pdf');
+      $('status').textContent = `✅ PDF with ${r.meta.pages} page${r.meta.pages > 1 ? 's' : ''} created (${TN.formatBytes(r.blob.size)}).`;
+    } catch (e) { $('status').textContent = '⚠️ ' + e.message; }
+    btn.disabled = false;
+  };
+  $('clear').onclick = () => { items = []; renderList(); $('status').textContent = ''; };
+</script>
+</body>
+</html>

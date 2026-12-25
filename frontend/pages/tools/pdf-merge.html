@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Merge – Combine PDF Files Online Free | ToolNest</title>
+<meta name="description" content="Merge multiple PDF files into one PDF for free. Reorder files before merging. Fast, secure and private — your PDFs never leave your device.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="pdf-merge">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › PDF Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-pdf">📚</div>
+    <div><h1>PDF Merge</h1><p>Combine several PDF files into one, in the order you want.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" accept="application/pdf" multiple>
+      <div class="big">📑</div><strong>Drop PDF files here or click to choose</strong>
+      <small>Select 2 or more PDFs</small>
+    </div>
+    <ul class="file-list" id="list"></ul>
+    <div class="actions hidden" id="actions">
+      <button class="btn" id="merge">📚 Merge PDFs</button>
+      <button class="btn ghost" id="more">➕ Add more</button>
+      <button class="btn ghost" id="clear">Clear</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="privacy-note">🔒 PDFs are sent to our server to be merged, then deleted right away.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Add your PDF files.</li>
+      <li>Use ↑ ↓ to set the order.</li>
+      <li>Click <b>Merge PDFs</b> — your new file downloads.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Can I merge password-protected PDFs?</summary><p>No. Please remove the password first, then merge.</p></details>
+      <details><summary>Will the quality change?</summary><p>No. Pages are copied exactly as they are.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let items = [];
+  TN.dropzone($('drop'), async files => {
+    for (const file of files) {
+      const it = { file, pages: '?' }; items.push(it);
+      // ask the server how many pages this PDF has
+      const fd = new FormData(); fd.append('file', file);
+      TN.api('/api/pdf/info', fd).then(r => { it.pages = r.pages; render(); }).catch(e => { it.pages = '⚠️'; it.err = e.message; render(); });
+    }
+    render();
+  }, 'application/pdf');
+  $('more').onclick = () => $('drop').querySelector('input').click();
+
+  function render() {
+    $('list').innerHTML = '';
+    items.forEach((it, i) => {
+      const li = document.createElement('li'); li.className = 'file-item';
+      li.innerHTML = `<div class="thumb">📄</div><div class="meta"><div class="name">${i + 1}. ${TN.esc(it.file.name)}</div>
+        <div class="sub">${it.err ? TN.esc(it.err) : `${it.pages} page${it.pages === 1 ? '' : 's'} · ${TN.formatBytes(it.file.size)}`}</div></div>
+        <div class="ops"><button class="btn ghost small" data-a="up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="btn ghost small" data-a="down" ${i === items.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="btn ghost small" data-a="del">✕</button></div>`;
+      li.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'del') items.splice(i, 1);
+        else { const j = a === 'up' ? i - 1 : i + 1; [items[i], items[j]] = [items[j], items[i]]; }
+        render();
+      });
+      $('list').append(li);
+    });
+    $('actions').classList.toggle('hidden', !items.length);
+    $('drop').classList.toggle('hidden', items.length > 0);
+    $('merge').disabled = items.length < 2;
+  }
+
+  $('merge').onclick = async () => {
+    $('merge').disabled = true; $('status').textContent = 'Merging on the server…';
+    try {
+      const fd = new FormData(); items.forEach(it => fd.append('files', it.file));
+      const r = await TN.upload('/api/pdf/merge', fd);
+      TN.download(r.blob, 'ToolNest-merged.pdf');
+      $('status').textContent = `✅ Merged ${items.length} files (${r.meta.pages} pages).`;
+    } catch (e) { $('status').textContent = '⚠️ ' + e.message; }
+    $('merge').disabled = items.length < 2;
+  };
+  $('clear').onclick = () => { items = []; render(); $('status').textContent = ''; };
+</script>
+</body>
+</html>

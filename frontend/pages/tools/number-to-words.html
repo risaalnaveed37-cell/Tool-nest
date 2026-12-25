@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number to Words Converter – Write Amount in Words for Cheques (PKR, USD) | ToolNest</title>
+<meta name="description" content="Convert numbers to words online for free. Supports Pakistani/Indian (lakh, crore) and international (million, billion) systems with PKR, USD and more for cheques.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="number-to-words">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Calculators</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-calc">🔢</div>
+    <div><h1>Number to Words</h1><p>Write any amount in words — perfect for cheques and invoices.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div class="field" style="flex:2 1 240px"><label for="num">Number</label><input type="text" id="num" inputmode="decimal" placeholder="e.g. 125000.50" value="125000"></div>
+      <div class="field"><label for="sys">Number system</label>
+        <select id="sys"><option value="pk">Lakh / Crore (Pakistan, India)</option><option value="intl">Million / Billion (International)</option></select></div>
+      <div class="field"><label for="cur">Currency</label>
+        <select id="cur">
+          <option value="pkr">PKR – Rupees</option><option value="usd">USD – Dollars</option><option value="sar">SAR – Riyals</option>
+          <option value="aed">AED – Dirhams</option><option value="gbp">GBP – Pounds</option><option value="eur">EUR – Euros</option><option value="none">No currency</option>
+        </select></div>
+      <div class="field"><label for="case">Letter case</label>
+        <select id="case"><option value="title">Title Case</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></div>
+    </div>
+    <div class="result-big mt" style="text-align:left"><div class="l">In words</div><div id="words" style="font-size:clamp(19px,3vw,26px);font-weight:700;line-height:1.35;color:var(--primary-dark)">—</div></div>
+    <div class="status" id="fmt"></div>
+    <div class="actions"><button class="btn" id="copy">📋 Copy words</button></div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Type the number (commas are fine).</li>
+      <li>Choose lakh/crore or million/billion and the currency.</li>
+      <li>Click <b>Copy words</b> and paste it on your cheque, invoice or form.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>How do I write 125000 in words on a cheque?</summary><p>Choose PKR and the Lakh/Crore system. It gives "Rupees One Lakh Twenty-Five Thousand Only".</p></details>
+      <details><summary>What is the difference between lakh and million?</summary><p>One lakh is 100,000 and one crore is 10,000,000. International systems use million (1,000,000) and billion.</p></details>
+      <details><summary>Why does it say "Only"?</summary><p>On cheques the word "Only" is written at the end to prevent anything being added after the amount.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const CUR = {
+    pkr: ['Rupees', 'Paisa'], usd: ['Dollars', 'Cents'], sar: ['Riyals', 'Halalas'], aed: ['Dirhams', 'Fils'], gbp: ['Pounds', 'Pence'], eur: ['Euros', 'Cents'], none: ['', ''],
+  };
+  const SCALES_PK = ['', 'Thousand', 'Lakh', 'Crore', 'Arab', 'Kharab', 'Neel', 'Padma'];
+  const SCALES_INTL = ['', 'Thousand', 'Million', 'Billion', 'Trillion', 'Quadrillion'];
+
+  function below1000(n) {
+    let s = '';
+    if (n >= 100) { s += ONES[Math.floor(n / 100)] + ' Hundred'; n %= 100; if (n) s += ' '; }
+    if (n >= 20) { s += TENS[Math.floor(n / 10)]; if (n % 10) s += '-' + ONES[n % 10]; }
+    else if (n > 0) s += ONES[n];
+    return s;
+  }
+  // digits: string of digits without leading zeros
+  function intToWords(digits, system) {
+    if (/^0*$/.test(digits)) return 'Zero';
+    const parts = [];
+    if (system === 'pk') {
+      // last 3 digits, then groups of 2
+      let rest = digits, groups = [];
+      groups.push(+rest.slice(-3)); rest = rest.slice(0, -3);
+      while (rest.length) { groups.push(+rest.slice(-2)); rest = rest.slice(0, -2); }
+      for (let i = groups.length - 1; i >= 0; i--) if (groups[i]) parts.push(below1000(groups[i]) + (SCALES_PK[i] ? ' ' + SCALES_PK[i] : ''));
+    } else {
+      let rest = digits, groups = [];
+      while (rest.length) { groups.push(+rest.slice(-3)); rest = rest.slice(0, -3); }
+      for (let i = groups.length - 1; i >= 0; i--) if (groups[i]) parts.push(below1000(groups[i]) + (SCALES_INTL[i] ? ' ' + SCALES_INTL[i] : ''));
+    }
+    return parts.join(' ');
+  }
+  function group(digits, system) {
+    if (system === 'pk') { const last = digits.slice(-3), rest = digits.slice(0, -3); return (rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' : '') + last; }
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  const applyCase = s => { const c = $('case').value; return c === 'upper' ? s.toUpperCase() : c === 'lower' ? s.toLowerCase() : s; };
+
+  function run() {
+    const raw = $('num').value.replace(/[,\s]/g, '');
+    $('fmt').textContent = '';
+    if (!raw) { $('words').textContent = '—'; return; }
+    if (!/^\d*\.?\d*$/.test(raw) || raw === '.') { $('words').textContent = 'Please type a valid number.'; return; }
+    let [i, f = ''] = raw.split('.');
+    i = i.replace(/^0+(?=\d)/, '') || '0';
+    const sys = $('sys').value, maxLen = sys === 'pk' ? 15 : 15;
+    if (i.length > maxLen) { $('words').textContent = 'Number is too large (max 15 digits).'; return; }
+    const cur = CUR[$('cur').value];
+    const frac = (f + '00').slice(0, 2);                       // paisa / cents (2 digits)
+    const hasFrac = +frac > 0;
+    let text = intToWords(i, sys);
+    if (cur[0]) {
+      text = cur[0] + ' ' + text;
+      if (hasFrac) text += ' and ' + cur[1] + ' ' + intToWords(String(+frac), sys);
+      text += ' Only';
+    } else if (f && +f > 0) {
+      text += ' Point ' + f.split('').map(d => d === '0' ? 'Zero' : ONES[+d]).join(' ');
+    }
+    $('words').textContent = applyCase(text);
+    $('fmt').textContent = '= ' + group(i, sys) + (f ? '.' + f : '');
+  }
+  ['num', 'sys', 'cur', 'case'].forEach(id => $(id).oninput = run);
+  $('copy').onclick = () => TN.copy($('words').textContent);
+  run();
+</script>
+</body>
+</html>

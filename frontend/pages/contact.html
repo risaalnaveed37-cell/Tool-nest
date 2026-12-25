@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact – ToolNest</title>
+<meta name="description" content="Contact ToolNest — send feedback, report a problem or request a new tool.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/">
+<main class="wrap page">
+  <h1>Contact us</h1>
+  <p>Found a bug, want a new tool, or just want to say hi? Send a message below.</p>
+  <div class="card">
+    <!-- CHANGE THIS EMAIL to your own email address -->
+    <form id="contactForm" data-email="your-email@example.com">
+      <div class="field"><label for="cName">Your name</label><input type="text" id="cName" required></div>
+      <div class="field mt"><label for="cType">Topic</label>
+        <select id="cType"><option>Request a new tool</option><option>Report a problem</option><option>Feedback</option><option>Other</option></select></div>
+      <div class="field mt"><label for="cMsg">Message</label><textarea id="cMsg" required></textarea></div>
+      <div class="actions"><button class="btn" type="submit">Send message</button></div>
+    </form>
+  </div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  document.getElementById('contactForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target, email = f.dataset.email;
+    const subject = encodeURIComponent('ToolNest: ' + document.getElementById('cType').value);
+    const body = encodeURIComponent(document.getElementById('cMsg').value + '\n\n— ' + document.getElementById('cName').value);
+    location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+  });
+</script>
+</body>
+</html>

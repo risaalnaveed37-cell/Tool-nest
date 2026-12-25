@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Compressor – Reduce Image Size to 100KB, 50KB Online Free (Sharp, No Blur) | ToolNest</title>
+<meta name="description" content="Compress JPG, PNG and WEBP images online for free without blur. Reduce photo size to an exact target like 100KB or 50KB for forms and applications. Sharp results, files are deleted right after processing.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="image-compressor">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Image Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-image">🗜️</div>
+    <div><h1>Image Compressor</h1><p>Make photos smaller in size — and keep them sharp, not blurry.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" accept="image/*" multiple>
+      <div class="big">🖼️</div><strong>Drop images here or click to choose</strong>
+      <small>JPG, PNG, WEBP — select many at once · For videos use the <a href="/tools/video-compressor">Video Compressor</a></small>
+    </div>
+
+    <div class="row mt">
+      <div class="field"><label for="mode">Compression mode</label>
+        <select id="mode"><option value="target">🎯 Target size (e.g. under 100 KB)</option><option value="quality">🎚️ Manual quality</option></select></div>
+      <div class="field" id="targetField"><label for="target">Target size (KB)</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input type="number" id="target" value="200" min="5" style="flex:1;min-width:90px">
+          <button class="btn ghost small" data-kb="50">50</button><button class="btn ghost small" data-kb="100">100</button><button class="btn ghost small" data-kb="200">200</button><button class="btn ghost small" data-kb="500">500</button>
+        </div></div>
+      <div class="field hidden" id="qualityField"><label for="quality">Quality: <span id="qVal">85</span>%</label><input type="range" id="quality" min="30" max="100" value="85"></div>
+    </div>
+    <div class="row mt">
+      <div class="field"><label for="format">Output format</label>
+        <select id="format"><option value="image/jpeg">JPG (smallest)</option><option value="image/webp">WEBP (best quality per KB)</option></select></div>
+      <div class="field"><label for="maxW">Max width (px, optional)</label><input type="number" id="maxW" placeholder="e.g. 1600" min="50"></div>
+      <label class="check" style="flex:1 1 220px"><input type="checkbox" id="sharp" checked> Keep edges sharp (anti-blur)</label>
+    </div>
+
+    <ul class="file-list" id="list"></ul>
+    <div class="actions hidden" id="actions">
+      <button class="btn" id="all">⬇ Download all</button>
+      <button class="btn ghost" id="recompress">🔁 Apply new settings</button>
+      <button class="btn ghost" id="clear">Clear all</button>
+    </div>
+    <div class="privacy-note">🔒 Images are sent to our server only to be compressed, then deleted straight away. We never keep them.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Drop your photos in the box or click to choose them.</li>
+      <li>Type the size you need (for example <b>100 KB</b>) — the tool finds the sharpest result that fits.</li>
+      <li>Or switch to <b>Manual quality</b> and move the slider yourself.</li>
+      <li>Click <b>Download</b> next to each image.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Why did my photo look blurry before?</summary><p>Blur happens when a photo is shrunk in one big jump or squeezed with very low quality. This tool shrinks in small steps, keeps quality high first and only reduces size when needed, then sharpens edges slightly.</p></details>
+      <details><summary>How do I get my photo under 100KB?</summary><p>Keep the mode on "Target size", enter 100 and drop your photo.</p></details>
+      <details><summary>Can I compress videos?</summary><p>Yes — use the <a href="/tools/video-compressor">Video Compressor</a>.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const items = [];
+
+  $('mode').onchange = () => { const t = $('mode').value === 'target'; $('targetField').classList.toggle('hidden', !t); $('qualityField').classList.toggle('hidden', t); };
+  $('quality').oninput = () => $('qVal').textContent = $('quality').value;
+  document.querySelectorAll('[data-kb]').forEach(b => b.onclick = () => { $('target').value = b.dataset.kb; });
+  // the server only writes JPG or WEBP here
+  $('format').innerHTML = '<option value="jpeg">JPG (smallest)</option><option value="webp">WEBP (best quality per KB)</option>';
+
+  TN.dropzone($('drop'), async files => {
+    for (const file of files) {
+      const li = document.createElement('li'); li.className = 'file-item'; $('list').append(li);
+      const it = { file, li, url: URL.createObjectURL(file) }; items.push(it);
+      li.innerHTML = `<img src="${it.url}" alt=""><div class="meta"><div class="name">${TN.esc(file.name)}</div><div class="sub">Uploading…</div></div>`;
+      await compress(it);
+    }
+    $('actions').classList.remove('hidden');
+  }, 'image/');
+
+  async function compress(it) {
+    const { file, li } = it;
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('mode', $('mode').value);
+    fd.append('target_kb', $('target').value || '100');
+    fd.append('quality', $('quality').value);
+    fd.append('format', $('format').value);
+    fd.append('max_width', $('maxW').value || '');
+    fd.append('sharpen', $('sharp').checked ? '1' : '0');
+    const sub = () => li.querySelector('.sub');
+    try {
+      const r = await TN.upload('/api/image/compress', fd, p => { if (sub()) sub().textContent = p < 1 ? 'Uploading… ' + Math.round(p * 100) + '%' : 'Compressing on the server…'; });
+      const m = r.meta; let note = '';
+      if (m.kept_original) note = ' — already under the target, kept as is';
+      else if (m.missed_target) note = ' — could not reach the target, this is the smallest possible';
+      else if (m.mode_quality !== undefined) note = '';
+      else note = ` — quality ${m.quality}%`;
+      it.blob = r.blob; it.name = r.name;
+      const saved = Math.round((1 - r.blob.size / file.size) * 100);
+      li.innerHTML = `<img src="${it.url}" alt="">
+        <div class="meta"><div class="name">${TN.esc(file.name)}</div>
+        <div class="sub">${TN.formatBytes(file.size)} → <b>${TN.formatBytes(r.blob.size)}</b> · ${m.width}×${m.height}
+        ${saved > 0 ? `<span class="saving">−${saved}%</span>` : ''}${note}</div></div>
+        <div class="ops"><button class="btn small">⬇ Download</button></div>`;
+      li.querySelector('button').onclick = () => TN.download(r.blob, r.name);
+    } catch (e) {
+      li.querySelector('.sub').textContent = '⚠️ ' + e.message;
+    }
+  }
+  $('all').onclick = () => items.forEach((it, i) => it.blob && setTimeout(() => TN.download(it.blob, it.name), i * 300));
+  $('recompress').onclick = async () => { for (const it of items) await compress(it); };
+  $('clear').onclick = () => { items.length = 0; $('list').innerHTML = ''; $('actions').classList.add('hidden'); };
+</script>
+</body>
+</html>

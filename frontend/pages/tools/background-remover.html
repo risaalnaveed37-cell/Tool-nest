@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background Remover – Remove Image Background Free with AI | ToolNest</title>
+<meta name="description" content="Remove the background from any photo automatically with AI. Free, no sign-up, and your photo is processed on your own device. Download as transparent PNG.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="background-remover">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Image Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-image">✂️</div>
+    <div><h1>Background Remover</h1><p>Remove the background from any photo automatically using AI.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div class="field"><label for="method">Removal method</label>
+        <select id="method"><option value="auto">Automatic (AI, best for people &amp; objects)</option><option value="grabcut">Offline cut-out (any background, subject in the middle)</option><option value="simple">Plain background (white wall, studio backdrop)</option></select></div>
+      <div class="field hidden" id="tolField"><label for="tol">Strength: <span id="tolVal">40</span></label><input type="range" id="tol" min="10" max="120" value="40"></div>
+    </div>
+    <div class="drop mt" id="drop">
+      <input type="file" accept="image/*">
+      <div class="big">🧍</div><strong>Drop a photo here or click to choose</strong>
+      <small>Works best with people, products and animals</small>
+    </div>
+    <div id="work" class="hidden">
+      <div class="progress"><div id="bar"></div></div>
+      <div class="status" id="status">Starting…</div>
+    </div>
+    <div id="result" class="hidden">
+      <div class="mt"><span class="label">Choose new background</span>
+        <div id="swatches" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;align-items:center"></div></div>
+      <div class="row mt">
+        <div class="field"><label for="bgColor">Custom colour</label><input type="color" id="bgColor" value="#ffffff"></div>
+        <div class="field"><label for="bgImg">Or use your own background photo</label><input type="file" id="bgImg" accept="image/*"></div>
+      </div>
+      <div class="status" id="note"></div>
+      <div class="preview"><canvas id="out"></canvas></div>
+      <div class="actions">
+        <button class="btn" id="dl">⬇ Download PNG</button>
+        <button class="btn ghost" id="again">Remove another</button>
+      </div>
+    </div>
+    <div class="privacy-note">🔒 Your photo is sent to our server, the AI removes the background, and the photo is deleted right away. Colours are applied in your browser.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose a photo.</li>
+      <li>Wait a few seconds while the AI finds the subject.</li>
+      <li>Keep it transparent or pick a background colour.</li>
+      <li>Download as PNG.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Why is the first time slow?</summary><p>The AI model is downloaded once. After that it is saved by your browser and works much faster.</p></details>
+      <details><summary>Can I use a white background for my CV photo?</summary><p>Yes — choose "Solid colour" and pick white (or blue for passport-style photos).</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let cutout, file;
+
+  $('method').onchange = () => { $('tolField').classList.toggle('hidden', $('method').value !== 'simple'); if (file) run(); };
+  $('tol').oninput = () => { $('tolVal').textContent = $('tol').value; };
+  $('tol').onchange = () => file && run();
+
+  async function run() {
+    $('drop').classList.add('hidden'); $('work').classList.remove('hidden'); $('result').classList.add('hidden');
+    $('bar').style.width = '8%'; $('status').textContent = 'Uploading photo…';
+    try {
+      const fd = new FormData(); fd.append('file', file); fd.append('mode', $('method').value); fd.append('tolerance', $('tol').value);
+      const r = await TN.upload('/api/bg/remove', fd, p => {
+        $('bar').style.width = Math.max(8, Math.round(p * 40)) + '%';
+        if (p >= 1) { $('bar').style.width = '70%'; $('status').textContent = 'Removing the background… (the first AI run can take a minute)'; }
+      });
+      cutout = await TN.loadImage(r.blob);
+      $('work').classList.add('hidden'); $('result').classList.remove('hidden');
+      const m = r.meta, label = { ai: '✅ Background removed with AI.', grabcut: 'Offline cut-out used (subject should be in the middle of the photo).', simple: 'Plain-background method used. Move the Strength slider if parts are left or too much is removed.' }[m.method];
+      let msg = label + (m.note ? ' ⚠️ ' + m.note : '');
+      if (m.removed < 0.03) msg = '⚠️ Almost nothing was removed, so changing the colour shows no difference. Try the “Offline cut-out” method, or a photo with the subject in the middle.';
+      else if (m.method !== 'ai') msg += ' For the best result, make AI work on your computer (see README: needs internet once).';
+      $('note').textContent = msg;
+      if (m.method === 'simple') { $('method').value = 'simple'; $('tolField').classList.remove('hidden'); }
+      render();
+    } catch (e) {
+      $('status').textContent = '⚠️ ' + e.message;
+      $('drop').classList.remove('hidden');
+    }
+  }
+  TN.dropzone($('drop'), files => { file = files[0]; run(); }, 'image/');
+
+  // background choice: {type:'none'} | {type:'color', value} | {type:'image', img}
+  let bg = { type: 'none' };
+  const SWATCHES = [['none', 'Transparent'], ['#ffffff', 'White'], ['#e53935', 'Red'], ['#1e66f5', 'Blue'], ['#2e9e5b', 'Green'], ['#f5c518', 'Yellow'], ['#111111', 'Black'], ['#9aa5b8', 'Grey']];
+  SWATCHES.forEach(([v, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.title = name; b.setAttribute('aria-label', name);
+    b.style.cssText = 'width:40px;height:40px;border-radius:50%;border:2px solid #d3d8ea;cursor:pointer;padding:0;' +
+      (v === 'none' ? 'background:repeating-conic-gradient(#d9dcea 0 25%,#fff 0 50%) 50%/14px 14px' : `background:${v}`);
+    b.onclick = () => { bg = v === 'none' ? { type: 'none' } : { type: 'color', value: v }; if (v !== 'none') $('bgColor').value = v; mark(); render(); };
+    $('swatches').append(b);
+  });
+  function mark() {
+    [...$('swatches').children].forEach((b, i) => {
+      const v = SWATCHES[i][0];
+      const on = (bg.type === 'none' && v === 'none') || (bg.type === 'color' && bg.value.toLowerCase() === v);
+      b.style.borderColor = on ? 'var(--primary)' : '#d3d8ea'; b.style.boxShadow = on ? '0 0 0 3px rgba(79,70,229,.25)' : 'none';
+    });
+  }
+  mark();
+
+  function render() {
+    const c = $('out'); c.width = cutout.naturalWidth; c.height = cutout.naturalHeight;
+    const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+    if (bg.type === 'color') { ctx.fillStyle = bg.value; ctx.fillRect(0, 0, c.width, c.height); }
+    else if (bg.type === 'image') {
+      // cover-fit the chosen photo behind the person
+      const s = Math.max(c.width / bg.img.naturalWidth, c.height / bg.img.naturalHeight);
+      const w = bg.img.naturalWidth * s, h = bg.img.naturalHeight * s;
+      ctx.drawImage(bg.img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    }
+    ctx.drawImage(cutout, 0, 0);
+  }
+  $('bgColor').oninput = () => { bg = { type: 'color', value: $('bgColor').value }; mark(); render(); };
+  $('bgImg').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { bg = { type: 'image', img: await TN.loadImage(f) }; mark(); render(); } catch (_) { TN.toast('⚠️ Could not read that image'); } };
+  $('dl').onclick = () => $('out').toBlob(b => TN.download(b, TN.baseName(file.name) + '-no-bg.png'), 'image/png');
+  $('again').onclick = () => { $('result').classList.add('hidden'); $('drop').classList.remove('hidden'); };
+  $('redo') && ($('redo').onclick = run);
+</script>
+</body>
+</html>

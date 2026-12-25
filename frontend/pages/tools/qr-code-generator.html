@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Code Generator – Free QR Code for Link, WiFi, WhatsApp | ToolNest</title>
+<meta name="description" content="Create free QR codes for websites, text, phone numbers, WhatsApp, email and WiFi. Choose colours and download as PNG. No sign-up, never expires.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="qr-code-generator">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Utility Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-util">▦</div>
+    <div><h1>QR Code Generator</h1><p>Make a QR code for a link, text, WiFi, WhatsApp and more.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:2 1 320px">
+        <div class="tabs" id="types" style="margin-top:0"></div>
+        <div id="fields"></div>
+        <div class="row mt">
+          <div class="field"><label for="dark">QR colour</label><input type="color" id="dark" value="#000000"></div>
+          <div class="field"><label for="light">Background</label><input type="color" id="light" value="#ffffff"></div>
+          <div class="field"><label for="size">Size</label>
+            <select id="size"><option value="256">Small (256px)</option><option value="512" selected>Medium (512px)</option><option value="1024">Large (1024px)</option></select></div>
+          <div class="field"><label for="ec">Error correction</label>
+            <select id="ec"><option value="L">Low</option><option value="M" selected>Medium</option><option value="Q">Quartile</option><option value="H">High (for logo)</option></select></div>
+          <div class="field"><label for="logo">Logo in centre (optional)</label><input type="file" id="logo" accept="image/*"> <button type="button" class="btn ghost small" id="logoClear">Remove logo</button></div>
+        </div>
+      </div>
+      <div style="flex:1 1 240px; text-align:center">
+        <div class="preview" style="margin-top:0"><div id="qr" style="background:#fff;padding:12px;border-radius:8px;line-height:0"></div></div>
+        <div class="actions" style="justify-content:center"><button class="btn" id="dl">⬇ PNG</button><button class="btn ghost" id="dlSvg">⬇ SVG</button></div>
+      </div>
+    </div>
+    <div class="privacy-note">✅ Free forever — these QR codes never expire. They are made by our Python server and are not stored.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose what the QR code is for (Link, Text, WiFi…).</li>
+      <li>Fill in the details — the QR code updates instantly.</li>
+      <li>Pick colours if you like, then click <b>Download</b>.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Do these QR codes expire?</summary><p>No. The information is stored inside the QR code itself, so it works forever.</p></details>
+      <details><summary>Why won't my QR code scan?</summary><p>Keep the QR colour dark and the background light. Light QR on dark background often fails.</p></details>
+      <details><summary>Can I print it?</summary><p>Yes — choose the Large size for printing on posters and cards.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const TYPES = {
+    url: { label: '🔗 Link', fields: [['url', 'Website link', 'https://example.com']], build: v => v.url },
+    text: { label: '📝 Text', fields: [['text', 'Your text', 'Hello!', 'area']], build: v => v.text },
+    phone: { label: '📞 Phone', fields: [['phone', 'Phone number', '+923001234567']], build: v => 'tel:' + v.phone },
+    whatsapp: { label: '💬 WhatsApp', fields: [['wa', 'WhatsApp number (with country code)', '923001234567'], ['msg', 'Message (optional)', 'Assalam o Alaikum!']],
+      build: v => 'https://wa.me/' + v.wa.replace(/\D/g, '') + (v.msg ? '?text=' + encodeURIComponent(v.msg) : '') },
+    email: { label: '✉️ Email', fields: [['to', 'Email address', 'name@example.com'], ['sub', 'Subject (optional)', '']],
+      build: v => 'mailto:' + v.to + (v.sub ? '?subject=' + encodeURIComponent(v.sub) : '') },
+    wifi: { label: '📶 WiFi', fields: [['ssid', 'WiFi name', 'MyHomeWiFi'], ['pass', 'Password', ''], ['enc', 'Security', 'WPA', 'sel']],
+      build: v => `WIFI:T:${v.enc};S:${v.ssid};P:${v.pass};;` },
+  };
+
+  let type = 'url', timer = 0, seq = 0, logoFile = null;
+  Object.entries(TYPES).forEach(([k, t]) => {
+    const b = document.createElement('button'); b.className = 'tab' + (k === type ? ' active' : ''); b.textContent = t.label;
+    b.onclick = () => { type = k; $('types').querySelectorAll('.tab').forEach(x => x.classList.remove('active')); b.classList.add('active'); buildFields(); };
+    $('types').append(b);
+  });
+  function buildFields() {
+    $('fields').innerHTML = '';
+    TYPES[type].fields.forEach(([id, label, ph, kind], i) => {
+      const d = document.createElement('div'); d.className = 'field' + (i ? ' mt' : '');
+      let input;
+      if (kind === 'area') input = `<textarea id="f-${id}" style="min-height:110px" placeholder="${ph}">${ph}</textarea>`;
+      else if (kind === 'sel') input = `<select id="f-${id}"><option>WPA</option><option>WEP</option><option value="nopass">None</option></select>`;
+      else input = `<input type="text" id="f-${id}" placeholder="${ph}" value="${ph}">`;
+      d.innerHTML = `<label for="f-${id}">${label}</label>${input}`;
+      $('fields').append(d);
+    });
+    $('fields').querySelectorAll('input,textarea,select').forEach(el => el.oninput = schedule);
+    make();
+  }
+  function currentData() {
+    const v = {}; TYPES[type].fields.forEach(([id]) => v[id] = $('f-' + id).value.trim());
+    return TYPES[type].build(v) || '';
+  }
+  function form(fmt) {
+    const fd = new FormData();
+    fd.append('text', currentData()); fd.append('format', fmt); fd.append('fg', $('dark').value); fd.append('bg', $('light').value);
+    fd.append('size', $('size').value); fd.append('ec', $('ec').value);
+    if (logoFile) fd.append('logo', logoFile);
+    return fd;
+  }
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(make, 250); };
+  async function make() {
+    const mine = ++seq;
+    if (!currentData()) { $('qr').innerHTML = '<small style="line-height:1.4;display:block;color:#666">Type something to make a QR code</small>'; return; }
+    try {
+      const r = await TN.upload('/api/qr', form('png'));
+      if (mine !== seq) return;
+      const url = URL.createObjectURL(r.blob);
+      $('qr').innerHTML = `<img src="${url}" alt="QR code" style="width:100%;max-width:240px;height:auto">`;
+      $('qr').style.background = $('light').value;
+    } catch (e) { if (mine === seq) $('qr').innerHTML = `<small style="line-height:1.4;display:block;color:#b00">⚠️ ${TN.esc(e.message)}</small>`; }
+  }
+  ['dark', 'light', 'size', 'ec'].forEach(id => $(id).oninput = schedule);
+  $('logo').onchange = e => { logoFile = e.target.files[0] || null; if (logoFile && $('ec').value !== 'H') $('ec').value = 'H'; schedule(); };
+  $('logoClear').onclick = () => { logoFile = null; $('logo').value = ''; schedule(); };
+  async function download(fmt) {
+    try { const r = await TN.upload('/api/qr', form(fmt)); TN.download(r.blob, `qr-code-${type}.${fmt}`); }
+    catch (e) { TN.toast('⚠️ ' + e.message); }
+  }
+  $('dl').onclick = () => download('png');
+  $('dlSvg').onclick = () => download('svg');
+  buildFields();
+</script>
+</body>
+</html>

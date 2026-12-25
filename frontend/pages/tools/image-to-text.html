@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text Extractor – Image to Text & Video to Text (OCR) Free, English & Urdu | ToolNest</title>
+<meta name="description" content="Extract text from images and videos online for free. Copy text from photos, screenshots, scanned notes and video frames. Supports English, Urdu, Arabic and Hindi. Private — no upload.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .ocr-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 14px; background: #fff; }
+  .ocr-item .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .ocr-item textarea { min-height: 90px; font-size: 15px; }
+  .ocr-item canvas { width: 100%; max-width: 560px; border-radius: 10px; border: 1px solid var(--line); margin-top: 10px; display: block; }
+  .stamp { background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; }
+</style>
+</head>
+<body data-root="/" data-tool="image-to-text">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Image Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-image">🔤</div>
+    <div><h1>Text Extractor (OCR)</h1><p>Get the text out of images and videos — shown on top, picture below.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="tabs" id="modeTabs" style="margin-top:0"><button class="tab active" data-m="img">🖼️ From images</button><button class="tab" data-m="vid">🎬 From a video</button></div>
+    <div class="row">
+      <div class="field"><label for="lang">Language in the picture / video</label>
+        <select id="lang"><option value="eng">English</option><option value="urd">Urdu</option><option value="eng+urd">English + Urdu</option><option value="ara">Arabic</option><option value="hin">Hindi</option><option value="fra">French</option><option value="deu">German</option><option value="spa">Spanish</option></select></div>
+      <div class="field hidden" id="ivField"><label for="iv">Check a frame every</label>
+        <select id="iv"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
+      <label class="check" style="flex:1 1 230px"><input type="checkbox" id="enh" checked> Enhance (better for small or faint text)</label>
+    </div>
+
+    <div class="drop mt" id="dropImg"><input type="file" accept="image/*" multiple>
+      <div class="big">📸</div><strong>Drop images here or click to choose</strong><small>Photos, screenshots, scanned pages — you can add many</small></div>
+    <div class="drop mt hidden" id="dropVid"><input type="file" accept="video/*">
+      <div class="big">🎞️</div><strong>Drop a video here or click to choose</strong><small>We read the text shown in the video (slides, captions, screen recordings)</small></div>
+
+    <div id="work" class="hidden mt">
+      <div class="progress"><div id="bar"></div></div>
+      <div class="status" id="status">Starting…</div>
+      <div class="actions"><button class="btn ghost small" id="cancel">Stop</button></div>
+    </div>
+
+    <div id="result" class="hidden mt">
+      <div class="row" style="align-items:center"><h2 style="font-size:19px;margin:0;flex:1">📄 Extracted text</h2>
+        <label class="check hidden" id="stampWrap"><input type="checkbox" id="stamps" checked> Add time stamps</label></div>
+      <textarea id="all" dir="auto" style="min-height:220px;margin-top:10px" placeholder="Text will appear here…"></textarea>
+      <div class="actions">
+        <button class="btn" id="copy">📋 Copy all text</button>
+        <button class="btn ghost" id="dl">⬇ Download .txt</button>
+        <button class="btn ghost" id="again">Start again</button>
+      </div>
+      <h2 class="section-title" style="font-size:18px;margin-top:26px" id="detTitle">Details</h2>
+      <div id="items"></div>
+    </div>
+    <div class="privacy-note">🔒 Files are sent to our server, read by Tesseract (Python), and deleted right after. We never keep them.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose <b>From images</b> or <b>From a video</b>.</li>
+      <li>Pick the language written in the picture or video.</li>
+      <li>Drop your file. For videos, choose how often to check a frame.</li>
+      <li>Read the text at the top, copy it or download it. Each picture or frame is shown below its text.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Does it read videos?</summary><p>Yes. It takes a picture of the video every few seconds, reads the text in each picture and lists the new text with a time stamp. It reads text that is shown on screen (slides, captions, screen recordings) — not spoken words.</p></details>
+      <details><summary>Does it read Urdu?</summary><p>Yes. Choose Urdu or English + Urdu. Clear, printed Nastaliq text works best; handwriting is usually not readable.</p></details>
+      <details><summary>How do I get better results?</summary><p>Use a sharp straight photo, and crop away anything that is not text. For videos, try checking a frame every second.</p></details>
+      <details><summary>Is my file uploaded?</summary><p>Your file is sent to our server only to read the text. It is deleted after processing (videos within 30 minutes at the latest).</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let mode = 'img', running = false, results = [], sig = { cancelled: false }, jobId = null;   // results: {label, text, t, canvas?, words?, img?}
+
+  // Only languages that are installed on the server are offered
+  (async () => {
+    try {
+      const { languages } = await TN.api('/api/ocr/languages');
+      if (!languages.length) { $('status').textContent = '⚠️ Text reading is not installed on this server (Tesseract missing). See README.'; $('work').classList.remove('hidden'); return; }
+      const opts = languages.map(l => `<option value="${l.code}">${TN.esc(l.name)}</option>`);
+      const has = c => languages.some(l => l.code === c);
+      if (has('eng') && has('urd')) opts.splice(2, 0, '<option value="eng+urd">English + Urdu</option>');
+      $('lang').innerHTML = opts.join('');
+    } catch (e) { /* keep the built-in list */ }
+  })();
+  $('enh').closest('label').remove();   // the Python server always enhances the picture
+
+  document.querySelectorAll('#modeTabs .tab').forEach(b => b.onclick = () => {
+    if (running) return;
+    mode = b.dataset.m; document.querySelectorAll('#modeTabs .tab').forEach(x => x.classList.toggle('active', x === b));
+    $('dropImg').classList.toggle('hidden', mode !== 'img'); $('dropVid').classList.toggle('hidden', mode !== 'vid'); $('ivField').classList.toggle('hidden', mode !== 'vid');
+  });
+
+  const stamp = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+  function drawBoxes(r, show) {
+    const c = r.canvas, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(r.img, 0, 0, c.width, c.height);
+    if (!show) return;
+    const k = c.width / r.w;
+    x.strokeStyle = '#4f46e5'; x.lineWidth = 2; x.fillStyle = 'rgba(79,70,229,.14)';
+    r.words.forEach(w => { x.fillRect(w.x * k, w.y * k, w.w * k, w.h * k); x.strokeRect(w.x * k, w.y * k, w.w * k, w.h * k); });
+  }
+  // Text first (textarea), picture below it
+  function itemEl(r) {
+    const d = document.createElement('div'); d.className = 'ocr-item';
+    d.innerHTML = `<div class="hd"><div>${r.t != null ? `<span class="stamp">⏱ ${stamp(r.t)}</span> ` : ''}<b>${TN.esc(r.label || '')}</b>${r.confidence ? ` <small>· confidence ${r.confidence}%</small>` : ''}</div>
+        <div>${r.words ? '<label class="check" style="display:inline-flex"><input type="checkbox"> Show text boxes</label> ' : ''}<button class="btn ghost small" data-c>📋 Copy</button></div></div>
+      <textarea dir="auto"></textarea>`;
+    const ta = d.querySelector('textarea'); ta.value = r.text || '(No text found)';
+    ta.oninput = () => { r.text = ta.value; refresh(); };
+    if (r.words) {
+      r.canvas = document.createElement('canvas'); r.canvas.style.maxWidth = '100%';
+      const k = Math.min(1, 900 / r.w); r.canvas.width = Math.round(r.w * k); r.canvas.height = Math.round(r.h * k);
+      d.append(r.canvas); drawBoxes(r, false);
+      d.querySelector('input').onchange = e => drawBoxes(r, e.target.checked);
+    } else if (r.thumb) {
+      const im = document.createElement('img'); im.src = r.thumb; im.alt = ''; im.style.cssText = 'max-width:100%;border-radius:10px;margin-top:8px'; d.append(im);
+    }
+    d.querySelector('[data-c]').onclick = () => TN.copy(ta.value);
+    return d;
+  }
+  function addItem(r) { results.push(r); $('items').append(itemEl(r)); refresh(); }
+  function refresh() {
+    const withT = mode === 'vid' && $('stamps').checked;
+    $('all').value = results.filter(r => r.text).map(r => mode === 'vid' ? (withT ? `[${stamp(r.t)}] ` : '') + r.text : (results.length > 1 ? `--- ${r.label} ---\n` : '') + r.text).join('\n\n');
+  }
+  $('stamps').onchange = refresh;
+
+  function begin(title) {
+    results = []; sig = { cancelled: false }; running = true; $('items').innerHTML = ''; $('all').value = '';
+    $('result').classList.remove('hidden'); $('work').classList.remove('hidden'); $('bar').style.width = '2%'; $('detTitle').textContent = title;
+    $('dropImg').classList.add('hidden'); $('dropVid').classList.add('hidden'); $('stampWrap').classList.toggle('hidden', mode !== 'vid');
+  }
+  function finish(msg) { running = false; $('work').classList.add('hidden'); $('bar').style.width = '100%'; if (msg) TN.toast(msg); $('status').textContent = ''; }
+  function fail(e) {
+    running = false; $('work').classList.remove('hidden'); $('status').textContent = '⚠️ ' + e.message;
+    $('dropImg').classList.toggle('hidden', mode !== 'img'); $('dropVid').classList.toggle('hidden', mode !== 'vid');
+  }
+
+  // ----- images (one request per image)
+  TN.dropzone($('dropImg'), async files => {
+    begin('Each image'); let n = 0;
+    try {
+      for (const f of files) {
+        if (sig.cancelled) break; n++;
+        $('status').textContent = `Reading image ${n} of ${files.length}…`; $('bar').style.width = Math.round((n - 0.5) / files.length * 100) + '%';
+        const fd = new FormData(); fd.append('file', f); fd.append('lang', $('lang').value);
+        const res = await TN.api('/api/image/ocr', fd);
+        const img = await TN.loadImage(f);
+        addItem({ label: f.name, text: res.text, words: res.words, w: res.width, h: res.height, img, confidence: res.confidence });
+      }
+      finish(sig.cancelled ? 'Stopped' : '✅ Done');
+    } catch (e) { fail(e); }
+  }, 'image/');
+
+  // ----- video (a background job on the server; results appear while it works)
+  TN.dropzone($('dropVid'), async files => {
+    const f = files[0]; begin('Frames with text');
+    try {
+      const fd = new FormData(); fd.append('file', f); fd.append('lang', $('lang').value); fd.append('every', $('iv').value);
+      $('status').textContent = 'Uploading video…';
+      const { job } = await TN.uploadJson('/api/video/ocr', fd, p => { $('bar').style.width = Math.max(2, Math.round(p * 25)) + '%'; });
+      jobId = job; let shown = 0;
+      const final = await TN.pollJob(job, s => {
+        $('status').textContent = s.message || 'Working…'; $('bar').style.width = Math.max(25, s.progress) + '%';
+        const items = (s.result && s.result.items) || [];
+        for (; shown < items.length; shown++) addItem({ label: f.name, t: items[shown].time, text: items[shown].text, thumb: items[shown].thumb, confidence: items[shown].confidence });
+      }, sig);
+      const items = final.result.items || [];
+      for (; shown < items.length; shown++) addItem({ label: f.name, t: items[shown].time, text: items[shown].text, thumb: items[shown].thumb, confidence: items[shown].confidence });
+      finish(items.length ? '✅ Done' : 'No readable text found in this video');
+    } catch (e) { sig.cancelled ? finish('Stopped') : fail(e); }
+  }, 'video/');
+
+  $('cancel').onclick = () => { sig.cancelled = true; if (jobId) fetch('/api/job/' + jobId + '/cancel', { method: 'POST' }); $('status').textContent = 'Stopping…'; };
+  $('copy').onclick = () => $('all').value ? TN.copy($('all').value) : TN.toast('No text yet');
+  $('dl').onclick = () => TN.download(new Blob([$('all').value], { type: 'text/plain;charset=utf-8' }), 'extracted-text.txt');
+  $('again').onclick = () => { if (running) return; $('result').classList.add('hidden'); $('dropImg').classList.toggle('hidden', mode !== 'img'); $('dropVid').classList.toggle('hidden', mode !== 'vid'); };
+</script>
+</body>
+</html>

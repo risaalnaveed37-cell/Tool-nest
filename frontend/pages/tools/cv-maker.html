@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Maker – Free Resume Builder with PDF Download (No Sign-up) | ToolNest</title>
+<meta name="description" content="Create a professional CV / resume online for free. Choose a template, fill in your details, see a live preview and download as PDF. No sign-up, your data stays on your device.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .cv-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+  .cv-layout > * { min-width: 0; }
+  @media (max-width: 900px) { .cv-layout { grid-template-columns: 1fr; } }
+  #prevCol { position: sticky; top: 84px; }
+  @media (max-width: 900px) { #prevCol { position: static; } }
+  #cvWrap { width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #e9ebf3; box-shadow: var(--shadow); }
+  #cv { width: 210mm; min-height: 297mm; background: #fff; color: #1d2433; font-size: 10.5pt; line-height: 1.45; transform-origin: top left; -webkit-print-color-adjust: exact; print-color-adjust: exact; overflow-wrap: anywhere; }
+  #cv.serif { font-family: Georgia, 'Times New Roman', serif; }
+  #cv.sans { font-family: 'Plus Jakarta Sans', system-ui, Arial, sans-serif; }
+  #cv h1 { font-size: 26pt; margin: 0; line-height: 1.1; letter-spacing: -.01em; }
+  #cv h2 { font-size: 10.5pt; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .09em; }
+  #cv ul { margin: 3px 0 0; padding-left: 16px; } #cv li { margin: 1px 0; }
+  .cv-sec { margin-bottom: 14px; } .cv-item { margin-bottom: 9px; break-inside: avoid; }
+  .cv-row { display: flex; justify-content: space-between; gap: 10px; } .cv-date { color: #6a7388; font-size: 9.5pt; white-space: nowrap; }
+  .cv-muted { color: #5d667a; }
+  .cv-modern { display: grid; grid-template-columns: 66mm 1fr; min-height: 296mm; }
+  .cv-side { background: var(--acc); color: #fff; padding: 13mm 7mm; } .cv-side h2 { color: #fff; border-bottom: 1px solid rgba(255,255,255,.35); padding-bottom: 4px; margin-top: 16px; }
+  .cv-side .cv-photo { width: 38mm; height: 38mm; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 8mm; border: 3px solid rgba(255,255,255,.7); }
+  .cv-side small { display: block; opacity: .75; font-size: 8pt; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
+  .cv-chip { display: inline-block; background: rgba(255,255,255,.18); border-radius: 4px; padding: 1px 7px; margin: 0 3px 4px 0; font-size: 9.5pt; }
+  .cv-main { padding: 13mm 11mm; } .cv-main h2 { color: var(--acc); border-bottom: 2px solid var(--acc); padding-bottom: 3px; }
+  .cv-title { color: var(--acc); font-size: 13pt; font-weight: 600; margin: 3px 0 12px; }
+  .cv-classic { padding: 14mm 16mm; } .cv-classic .hd { text-align: center; border-bottom: 2px solid var(--acc); padding-bottom: 9px; margin-bottom: 12px; position: relative; }
+  .cv-classic .cv-photo { position: absolute; right: 0; top: 0; width: 28mm; height: 28mm; object-fit: cover; border-radius: 4px; }
+  .cv-classic h2 { color: var(--acc); border-bottom: 1px solid #cdd2df; padding-bottom: 2px; }
+  .cv-minimal { padding: 15mm 16mm; } .cv-minimal .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .cv-minimal h1 { color: var(--acc); } .cv-minimal .cv-photo { width: 30mm; height: 30mm; object-fit: cover; border-radius: 50%; }
+  .cv-minimal h2 { color: var(--acc); font-size: 9.5pt; letter-spacing: .14em; }
+  .ed-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--bg); }
+  #formCol details { border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; margin-bottom: 10px; background: #fff; }
+  #formCol summary { padding: 10px 0; }
+  .ed-body { padding: 4px 0 14px; display: flex; flex-direction: column; gap: 12px; }
+  @media print {
+    body { background: #fff; } .wrap { max-width: none; padding: 0; }
+    .site-header, .site-footer, .tool-head, .crumbs, #formCol, .info, #related, .no-print { display: none !important; }
+    .tool-page { padding: 0; } .cv-layout { display: block; } #prevCol { position: static; }
+    #cvWrap { height: auto !important; overflow: visible; border: none; box-shadow: none; background: #fff; border-radius: 0; }
+    #cv { transform: none !important; margin: 0; min-height: 296mm; } @page { size: A4; margin: 0; }
+  }
+</style>
+</head>
+<body data-root="/" data-tool="cv-maker">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Documents</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-doc">📋</div>
+    <div><h1>CV / Resume Maker</h1><p>Build a professional CV with a live preview and download it as PDF.</p></div>
+  </div>
+
+  <div class="cv-layout">
+    <div id="formCol">
+      <details open><summary><b>🎨 Design</b></summary><div class="ed-body">
+        <div class="row">
+          <div class="field"><label for="tpl">Template</label><select id="tpl"><option value="modern">Modern (sidebar)</option><option value="classic">Classic</option><option value="minimal">Minimal</option></select></div>
+          <div class="field"><label for="font">Font</label><select id="font"><option value="sans">Modern sans</option><option value="serif">Classic serif</option></select></div>
+        </div>
+        <div><span class="label">Accent colour</span><div id="sw" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"></div></div>
+      </div></details>
+      <details open><summary><b>👤 Personal details</b></summary><div class="ed-body">
+        <div class="row"><div class="field"><label>Full name</label><input type="text" data-k="name"></div><div class="field"><label>Job title</label><input type="text" data-k="title"></div></div>
+        <div class="row"><div class="field"><label>Email</label><input type="email" data-k="email"></div><div class="field"><label>Phone</label><input type="tel" data-k="phone"></div></div>
+        <div class="row"><div class="field"><label>City, Country</label><input type="text" data-k="city"></div><div class="field"><label>LinkedIn / website</label><input type="text" data-k="link"></div></div>
+        <div class="row" style="align-items:center"><div class="field"><label>Photo (optional)</label><input type="file" id="photo" accept="image/*"></div><button class="btn ghost small" id="rmPhoto">Remove photo</button></div>
+      </div></details>
+      <details open><summary><b>📝 Profile summary</b></summary><div class="ed-body"><textarea data-k="summary" style="min-height:110px" placeholder="2–3 lines about you, your strengths and goals"></textarea></div></details>
+      <details open><summary><b>💼 Experience</b></summary><div class="ed-body"><div id="expList"></div><button class="btn ghost small" id="addExp" style="align-self:flex-start">➕ Add experience</button></div></details>
+      <details open><summary><b>🎓 Education</b></summary><div class="ed-body"><div id="eduList"></div><button class="btn ghost small" id="addEdu" style="align-self:flex-start">➕ Add education</button></div></details>
+      <details open><summary><b>🛠️ Skills &amp; languages</b></summary><div class="ed-body">
+        <div class="field"><label>Skills (separate with commas)</label><input type="text" data-k="skills"></div>
+        <div class="field"><label>Languages (separate with commas)</label><input type="text" data-k="langs"></div>
+      </div></details>
+      <details><summary><b>🚀 Projects</b></summary><div class="ed-body"><div id="projList"></div><button class="btn ghost small" id="addProj" style="align-self:flex-start">➕ Add project</button></div></details>
+      <details><summary><b>🏅 Certifications &amp; achievements</b></summary><div class="ed-body"><textarea data-k="certs" style="min-height:90px" placeholder="One per line"></textarea></div></details>
+    </div>
+    <div id="prevCol">
+      <div class="actions no-print" style="margin:0 0 12px">
+        <button class="btn" id="pdf">⬇ Download PDF</button>
+        <button class="btn ghost" id="sample">Load sample</button>
+        <button class="btn ghost" id="clear">Clear all</button>
+      </div>
+      <div class="status no-print" style="margin:-4px 0 10px">In the print window choose <b>Save as PDF</b> and switch off “Headers and footers”.</div>
+      <div id="cvWrap"><div id="cv"></div></div>
+    </div>
+  </div>
+  <div class="privacy-note no-print">💾 Your CV is saved only in this browser. Nothing is uploaded.</div>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Pick a template and colour.</li>
+      <li>Fill in your details — the CV updates live on the right.</li>
+      <li>Add your experience, education, skills and projects.</li>
+      <li>Click <b>Download PDF</b> and choose “Save as PDF”.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Is the CV maker really free?</summary><p>Yes. There is no sign-up, no watermark and no payment.</p></details>
+      <details><summary>How do I save my CV as PDF?</summary><p>Click Download PDF. In the window that opens, choose “Save as PDF” as the printer and turn off “Headers and footers”.</p></details>
+      <details><summary>Is my information safe?</summary><p>Your CV is created and saved only in your own browser. Nothing is uploaded.</p></details>
+      <details><summary>Should I add a photo?</summary><p>In Pakistan and many countries a photo is common, but in some countries (USA, UK) it is better to leave it out. You can remove it any time.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const SAMPLE = {
+    tpl: 'modern', font: 'sans', color: '#4f46e5', photo: '',
+    name: 'Ayesha Khan', title: 'Junior Web Developer', email: 'ayesha.khan@example.com', phone: '+92 300 1234567', city: 'Lahore, Pakistan', link: 'linkedin.com/in/ayeshakhan',
+    summary: 'Motivated Computer Science student with hands-on experience building responsive websites using HTML, CSS and JavaScript. Quick learner who enjoys solving problems and working in a team.',
+    exp: [{ role: 'Web Development Intern', company: 'Bright Soft Solutions', from: 'Jun 2026', to: 'Aug 2026', desc: 'Built 4 responsive landing pages used by clients\nImproved page load speed by 35% through image optimisation\nWorked with a team of 5 developers using Git' }],
+    edu: [{ degree: 'BS Computer Science', school: 'Government College University', from: '2025', to: '2029', desc: 'CGPA 3.6 / 4.0' }],
+    skills: 'HTML, CSS, JavaScript, Python, C++, Git, Problem solving', langs: 'Urdu, English',
+    proj: [{ name: 'ToolNest Website', desc: 'Free online tools website with 20+ tools: image compressor, PDF merge and more.' }],
+    certs: 'Python for Everybody – Coursera\nWeb Design Certificate – Udemy',
+  };
+  const BLANK = { tpl: 'modern', font: 'sans', color: '#4f46e5', photo: '', name: '', title: '', email: '', phone: '', city: '', link: '', summary: '', exp: [{ role: '', company: '', from: '', to: '', desc: '' }], edu: [{ degree: '', school: '', from: '', to: '', desc: '' }], skills: '', langs: '', proj: [], certs: '' };
+  let S = TN.store.get('tn-cv', null) || JSON.parse(JSON.stringify(SAMPLE));
+  const save = () => TN.store.set('tn-cv', S);
+  const e = TN.esc;
+
+  // ---------- rendering the CV ----------
+  const list = t => (t || '').split(/\n/).map(x => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
+  const bul = t => { const l = list(t); return l.length ? (l.length === 1 ? `<div class="cv-muted">${e(l[0])}</div>` : `<ul>${l.map(x => `<li>${e(x)}</li>`).join('')}</ul>`) : ''; };
+  const csv = t => (t || '').split(',').map(x => x.trim()).filter(Boolean);
+  const dates = (a, b) => [a, b].filter(Boolean).join(' – ');
+  const sec = (title, inner) => inner ? `<section class="cv-sec"><h2>${title}</h2>${inner}</section>` : '';
+  function main() {
+    const exp = S.exp.filter(x => x.role || x.company).map(x => `<div class="cv-item"><div class="cv-row"><div><b>${e(x.role)}</b>${x.company ? ' — ' + e(x.company) : ''}</div><span class="cv-date">${e(dates(x.from, x.to))}</span></div>${bul(x.desc)}</div>`).join('');
+    const edu = S.edu.filter(x => x.degree || x.school).map(x => `<div class="cv-item"><div class="cv-row"><div><b>${e(x.degree)}</b>${x.school ? ' — ' + e(x.school) : ''}</div><span class="cv-date">${e(dates(x.from, x.to))}</span></div>${bul(x.desc)}</div>`).join('');
+    const proj = S.proj.filter(x => x.name || x.desc).map(x => `<div class="cv-item"><b>${e(x.name)}</b>${bul(x.desc)}</div>`).join('');
+    return { summary: S.summary ? `<div>${e(S.summary)}</div>` : '', exp, edu, proj, certs: list(S.certs).length ? `<ul>${list(S.certs).map(x => `<li>${e(x)}</li>`).join('')}</ul>` : '' };
+  }
+  function contactLines() { return [['Email', S.email], ['Phone', S.phone], ['Location', S.city], ['Link', S.link]].filter(x => x[1]); }
+  function render() {
+    const cv = $('cv'); cv.style.setProperty('--acc', S.color); cv.className = S.font;
+    const m = main(), skills = csv(S.skills), langs = csv(S.langs), ph = S.photo ? `<img class="cv-photo" src="${S.photo}" alt="">` : '';
+    let h = '';
+    if (S.tpl === 'modern') {
+      h = `<div class="cv-modern"><aside class="cv-side">${ph}
+          ${contactLines().length ? '<h2 style="margin-top:0">Contact</h2>' + contactLines().map(([k, v]) => `<small>${k}</small><div>${e(v)}</div>`).join('') : ''}
+          ${skills.length ? '<h2>Skills</h2><div>' + skills.map(s => `<span class="cv-chip">${e(s)}</span>`).join('') + '</div>' : ''}
+          ${langs.length ? '<h2>Languages</h2>' + langs.map(l => `<div>${e(l)}</div>`).join('') : ''}
+          ${m.certs ? '<h2>Certifications</h2>' + m.certs : ''}</aside>
+        <div class="cv-main"><h1>${e(S.name) || 'Your Name'}</h1><div class="cv-title">${e(S.title)}</div>
+          ${sec('Profile', m.summary)}${sec('Experience', m.exp)}${sec('Education', m.edu)}${sec('Projects', m.proj)}</div></div>`;
+    } else {
+      const contact = contactLines().map(x => e(x[1])).join('  •  ');
+      const body = sec('Profile', m.summary) + sec('Experience', m.exp) + sec('Education', m.edu) + sec('Projects', m.proj) +
+        sec('Skills', skills.length ? `<div>${e(skills.join(' • '))}</div>` : '') + sec('Languages', langs.length ? `<div>${e(langs.join(' • '))}</div>` : '') + sec('Certifications', m.certs);
+      if (S.tpl === 'classic') h = `<div class="cv-classic"><div class="hd">${ph}<h1>${e(S.name) || 'Your Name'}</h1><div class="cv-title" style="margin:4px 0 6px">${e(S.title)}</div><div class="cv-muted" style="font-size:9.5pt">${contact}</div></div>${body}</div>`;
+      else h = `<div class="cv-minimal"><div class="hd"><div><h1>${e(S.name) || 'Your Name'}</h1><div style="font-size:12.5pt;font-weight:600;margin:2px 0 6px">${e(S.title)}</div><div class="cv-muted" style="font-size:9.5pt">${contact}</div></div>${ph}</div>${body}</div>`;
+    }
+    cv.innerHTML = h; fit(); save();
+  }
+  function fit() {
+    const w = $('cvWrap').clientWidth, s = Math.min(1, w / 793.7);
+    $('cv').style.transform = `scale(${s})`; $('cvWrap').style.height = ($('cv').offsetHeight * s) + 'px';
+  }
+  addEventListener('resize', fit);
+
+  // ---------- form ----------
+  const COLORS = ['#4f46e5', '#0f766e', '#1d4ed8', '#be123c', '#b45309', '#334155', '#7c3aed'];
+  COLORS.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.title = c; b.style.cssText = `width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9cfe3;background:${c};cursor:pointer;padding:0`; b.onclick = () => { S.color = c; $('custom').value = c; render(); }; $('sw').append(b); });
+  const custom = document.createElement('input'); custom.type = 'color'; custom.id = 'custom'; custom.style.cssText = 'width:44px;height:34px;padding:2px'; custom.title = 'Custom colour';
+  custom.oninput = () => { S.color = custom.value; render(); }; $('sw').append(custom);
+  $('tpl').onchange = () => { S.tpl = $('tpl').value; render(); };
+  $('font').onchange = () => { S.font = $('font').value; render(); };
+  document.querySelectorAll('[data-k]').forEach(el => el.oninput = () => { S[el.dataset.k] = el.value; render(); });
+
+  function editor(key, host, fields, blank, label) {
+    host.innerHTML = '';
+    S[key].forEach((it, i) => {
+      const d = document.createElement('div'); d.className = 'ed-item';
+      d.innerHTML = fields.map(([k, ph, kind]) => kind === 'area'
+        ? `<div class="field" style="margin-top:8px"><textarea data-f="${k}" placeholder="${ph}" style="min-height:78px">${e(it[k] || '')}</textarea></div>`
+        : kind === 'half' ? '' : '').join('');
+      // build grid: first fields as inputs in rows
+      const inputs = fields.filter(f => f[2] !== 'area');
+      const rows = document.createElement('div'); rows.className = 'row';
+      inputs.forEach(([k, ph]) => { const f = document.createElement('div'); f.className = 'field'; f.style.minWidth = '120px'; f.innerHTML = `<input type="text" data-f="${k}" placeholder="${ph}" value="${e(it[k] || '')}">`; rows.append(f); });
+      d.prepend(rows);
+      d.querySelectorAll('[data-f]').forEach(inp => inp.oninput = () => { it[inp.dataset.f] = inp.value; render(); });
+      const del = document.createElement('button'); del.className = 'btn ghost small'; del.style.marginTop = '8px'; del.textContent = '🗑 Remove ' + label;
+      del.onclick = () => { S[key].splice(i, 1); editor(key, host, fields, blank, label); render(); };
+      d.append(del); host.append(d);
+    });
+  }
+  const EXP = [['role', 'Job title'], ['company', 'Company'], ['from', 'From (e.g. Jan 2025)'], ['to', 'To (or Present)'], ['desc', 'One achievement per line', 'area']];
+  const EDU = [['degree', 'Degree / programme'], ['school', 'University / school'], ['from', 'From'], ['to', 'To'], ['desc', 'CGPA, honours, notes', 'area']];
+  const PRJ = [['name', 'Project name'], ['desc', 'What you built / achieved', 'area']];
+  const eds = () => { editor('exp', $('expList'), EXP, {}, 'experience'); editor('edu', $('eduList'), EDU, {}, 'education'); editor('proj', $('projList'), PRJ, {}, 'project'); };
+  $('addExp').onclick = () => { S.exp.push({ role: '', company: '', from: '', to: '', desc: '' }); eds(); render(); };
+  $('addEdu').onclick = () => { S.edu.push({ degree: '', school: '', from: '', to: '', desc: '' }); eds(); render(); };
+  $('addProj').onclick = () => { S.proj.push({ name: '', desc: '' }); eds(); render(); };
+
+  function fillForm() {
+    document.querySelectorAll('[data-k]').forEach(el => el.value = S[el.dataset.k] || '');
+    $('tpl').value = S.tpl; $('font').value = S.font; $('custom').value = S.color; eds();
+  }
+  $('photo').onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const img = await TN.loadImage(f), s = Math.min(1, 400 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); S.photo = c.toDataURL('image/jpeg', 0.85); render();
+    } catch (_) { TN.toast('⚠️ Could not read that image'); }
+  };
+  $('rmPhoto').onclick = () => { S.photo = ''; $('photo').value = ''; render(); };
+  $('sample').onclick = () => { S = JSON.parse(JSON.stringify(SAMPLE)); fillForm(); render(); };
+  $('clear').onclick = () => { if (confirm('Clear your whole CV?')) { S = JSON.parse(JSON.stringify(BLANK)); fillForm(); render(); } };
+  $('pdf').onclick = () => { document.title = (S.name ? S.name + ' - CV' : 'CV'); window.print(); };
+  fillForm(); render();
+  setTimeout(fit, 300);
+</script>
+</body>
+</html>

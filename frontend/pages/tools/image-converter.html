@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Converter – JPG to PNG, PNG to JPG, WEBP Converter Free | ToolNest</title>
+<meta name="description" content="Convert images between JPG, PNG and WEBP online for free. Convert many images at once. Fast, private and no upload.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="image-converter">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Image Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-image">🔄</div>
+    <div><h1>Image Converter</h1><p>Convert photos to JPG, PNG or WEBP — many at once.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div class="field"><label for="fmt">Convert to</label>
+        <select id="fmt"><option value="jpeg">JPG</option><option value="png" selected>PNG</option><option value="webp">WEBP</option><option value="gif">GIF</option><option value="bmp">BMP</option></select></div>
+      <div class="field"><label for="bg">Background for transparent parts (JPG only)</label><input type="color" id="bg" value="#ffffff"></div>
+    </div>
+    <div class="drop mt" id="drop">
+      <input type="file" accept="image/*" multiple>
+      <div class="big">🖼️</div><strong>Drop images here or click to choose</strong>
+      <small>JPG, PNG, WEBP, GIF, BMP, TIFF</small>
+    </div>
+    <ul class="file-list" id="list"></ul>
+    <div class="actions hidden" id="actions">
+      <button class="btn" id="all">⬇ Download all</button>
+      <button class="btn ghost" id="redo">🔁 Convert again with new format</button>
+      <button class="btn ghost" id="clear">Clear</button>
+    </div>
+    <div class="privacy-note">🔒 Images are converted by our server and deleted right after. We never keep them.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose the format you want (JPG, PNG or WEBP).</li>
+      <li>Drop your images in the box.</li>
+      <li>Download each one, or click <b>Download all</b>.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Which format should I use?</summary><p>JPG for photos (small size), PNG for logos and screenshots (sharp, supports transparency), WEBP for websites (smallest size, good quality).</p></details>
+      <details><summary>Why did my transparent PNG get a white background?</summary><p>JPG does not support transparency, so empty areas are filled with the background colour you choose.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const items = [];
+  const $ = id => document.getElementById(id);
+  const EXT = { jpeg: 'jpg', png: 'png', webp: 'webp', gif: 'gif', bmp: 'bmp' };
+
+  TN.dropzone($('drop'), files => {
+    for (const file of files) {
+      const li = document.createElement('li'); li.className = 'file-item'; $('list').append(li);
+      const it = { file, li, url: URL.createObjectURL(file) }; items.push(it); convert(it);
+    }
+    $('actions').classList.remove('hidden');
+  }, 'image/');
+
+  async function convert(it) {
+    const { file, li } = it, fmt = $('fmt').value;
+    li.innerHTML = `<img src="${it.url}" alt=""><div class="meta"><div class="name">${TN.esc(file.name)}</div><div class="sub">Converting…</div></div>`;
+    const fd = new FormData();
+    fd.append('file', file); fd.append('format', fmt); fd.append('background', $('bg').value); fd.append('quality', '92');
+    try {
+      const r = await TN.upload('/api/image/convert', fd);
+      it.blob = r.blob; it.name = r.name;
+      li.innerHTML = `<img src="${it.url}" alt=""><div class="meta"><div class="name">${TN.esc(it.name)}</div>
+        <div class="sub">${(file.type.split('/')[1] || '?').toUpperCase()} → <b>${EXT[fmt].toUpperCase()}</b> · ${r.meta.width}×${r.meta.height} · ${TN.formatBytes(r.blob.size)}</div></div>
+        <div class="ops"><button class="btn small">⬇ Download</button></div>`;
+      li.querySelector('button').onclick = () => TN.download(r.blob, r.name);
+    } catch (e) { li.querySelector('.sub').textContent = '⚠️ ' + e.message; }
+  }
+  $('all').onclick = () => items.forEach((it, i) => it.blob && setTimeout(() => TN.download(it.blob, it.name), i * 300));
+  $('redo').onclick = () => items.forEach(convert);
+  $('clear').onclick = () => { items.length = 0; $('list').innerHTML = ''; $('actions').classList.add('hidden'); };
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Resizer – Resize Photo Online Free (Passport, Instagram) | ToolNest</title>
+<meta name="description" content="Resize images online for free. Change width and height in pixels or percent, with presets for passport photo, Instagram, Facebook and YouTube. No upload needed.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="image-resizer">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Image Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-image">📐</div>
+    <div><h1>Image Resizer</h1><p>Change the width and height of any photo in seconds.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" accept="image/*">
+      <div class="big">🖼️</div><strong>Drop an image here or click to choose</strong>
+      <small>JPG, PNG, WEBP</small>
+    </div>
+
+    <div id="editor" class="hidden">
+      <div class="row mt">
+        <div class="field"><label for="preset">Preset size</label>
+          <select id="preset">
+            <option value="">Custom</option>
+            <option value="413x531">Passport photo (35×45 mm)</option>
+            <option value="600x600">Square 600×600</option>
+            <option value="1080x1080">Instagram post 1080×1080</option>
+            <option value="1080x1920">Instagram / WhatsApp story 1080×1920</option>
+            <option value="1200x630">Facebook post 1200×630</option>
+            <option value="1280x720">YouTube thumbnail 1280×720</option>
+            <option value="1584x396">LinkedIn banner 1584×396</option>
+          </select></div>
+        <div class="field"><label for="pct">Scale (%)</label><input type="number" id="pct" placeholder="e.g. 50" min="1" max="500"></div>
+      </div>
+      <div class="row mt">
+        <div class="field"><label for="w">Width (px)</label><input type="number" id="w" min="1"></div>
+        <div class="field"><label for="h">Height (px)</label><input type="number" id="h" min="1"></div>
+        <div class="field"><label for="fmt">Format</label>
+          <select id="fmt"><option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WEBP</option></select></div>
+      </div>
+      <div class="row mt">
+        <label class="check"><input type="checkbox" id="lock" checked> Keep aspect ratio</label>
+        <label class="check"><input type="checkbox" id="fill"> Crop to fill exact size (for presets)</label>
+      </div>
+      <div class="status" id="info"></div>
+      <div class="preview"><canvas id="out"></canvas></div>
+      <div class="actions">
+        <button class="btn" id="dl">⬇ Download resized image</button>
+        <button class="btn ghost" id="reset">Choose another image</button>
+      </div>
+    </div>
+    <div class="privacy-note">🔒 The preview is on your device. When you press Download, the photo is resized sharply by our Python server and deleted right after.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose or drop a photo.</li>
+      <li>Pick a preset or type your own width and height.</li>
+      <li>Keep "aspect ratio" on so the photo doesn't stretch.</li>
+      <li>Click <b>Download</b>.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>What is aspect ratio?</summary><p>It is the shape of the image. Keeping it locked means when you change width, height changes automatically so the photo doesn't look stretched.</p></details>
+      <details><summary>What does "crop to fill" do?</summary><p>It cuts the edges so the photo fills the exact size (useful for passport and Instagram sizes) instead of being squeezed.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  let img, file, ratio = 1;
+  const $ = id => document.getElementById(id);
+  const out = $('out');
+
+  TN.dropzone($('drop'), async files => {
+    file = files[0];
+    img = await TN.loadImage(file);
+    ratio = img.naturalWidth / img.naturalHeight;
+    $('w').value = img.naturalWidth; $('h').value = img.naturalHeight; $('pct').value = ''; $('preset').value = '';
+    $('drop').classList.add('hidden'); $('editor').classList.remove('hidden');
+    draw();
+  }, 'image/');
+
+  $('w').oninput = () => { $('preset').value = ''; $('pct').value = ''; if ($('lock').checked) $('h').value = Math.round($('w').value / ratio); draw(); };
+  $('h').oninput = () => { $('preset').value = ''; $('pct').value = ''; if ($('lock').checked) $('w').value = Math.round($('h').value * ratio); draw(); };
+  $('pct').oninput = () => { const p = $('pct').value / 100; if (p > 0) { $('w').value = Math.round(img.naturalWidth * p); $('h').value = Math.round(img.naturalHeight * p); $('preset').value = ''; draw(); } };
+  $('preset').onchange = () => {
+    if (!$('preset').value) return;
+    const [pw, ph] = $('preset').value.split('x').map(Number);
+    $('w').value = pw; $('h').value = ph; $('lock').checked = false; $('fill').checked = true; $('pct').value = '';
+    draw();
+  };
+  $('fill').onchange = draw; $('fmt').onchange = draw;
+
+  function draw() {
+    const w = Math.max(1, parseInt($('w').value) || 1), h = Math.max(1, parseInt($('h').value) || 1);
+    let src = img, sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    if ($('fill').checked) {          // crop to fill the exact size
+      const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      sw = Math.round(w / s); sh = Math.round(h / s); sx = Math.round((img.naturalWidth - sw) / 2); sy = Math.round((img.naturalHeight - sh) / 2);
+      const crop = document.createElement('canvas'); crop.width = sw; crop.height = sh; crop.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh); src = crop;
+    }
+    const scaled = TN.drawScaled(src, w, h);        // step-by-step shrinking = sharp result
+    out.width = w; out.height = h;
+    const ctx = out.getContext('2d');
+    if ($('fmt').value === 'jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); } else ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(scaled, 0, 0);
+    if (w < sw || h < sh) TN.sharpen(out, 0.25);
+    $('info').textContent = `Original: ${img.naturalWidth}×${img.naturalHeight}px → New: ${w}×${h}px`;
+  }
+  $('dl').onclick = async () => {
+    const btn = $('dl'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Resizing on the server…';
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('width', $('w').value); fd.append('height', $('h').value);
+      fd.append('mode', $('fill').checked ? 'fill' : ($('lock').checked ? 'keep' : 'stretch'));
+      fd.append('format', $('fmt').value); fd.append('quality', '92'); fd.append('sharpen', '1');
+      const r = await TN.upload('/api/image/resize', fd);
+      TN.download(r.blob, r.name);
+      $('info').textContent = `Done: ${r.meta.width}×${r.meta.height}px · ${TN.formatBytes(r.blob.size)} (sharp Lanczos resize)`;
+    } catch (e) { TN.toast('⚠️ ' + e.message); }
+    btn.disabled = false; btn.textContent = label;
+  };
+  $('reset').onclick = () => { $('editor').classList.add('hidden'); $('drop').classList.remove('hidden'); };
+</script>
+</body>
+</html>

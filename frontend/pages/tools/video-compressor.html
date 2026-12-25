@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Compressor – Reduce Video Size Online Free (Sharp, Trim, Mute) | ToolNest</title>
+<meta name="description" content="Compress videos online for free. Reduce video file size, choose 1080p, 720p or 480p, trim the clip and mute the sound. Sharp quality and no upload — works in your browser.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="video-compressor">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Video Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-video">🎬</div>
+    <div><h1>Video Compressor</h1><p>Make videos smaller and keep them sharp. Trim, resize and mute too.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" accept="video/*">
+      <div class="big">🎞️</div><strong>Drop a video here or click to choose</strong>
+      <small>MP4, MOV, WEBM, MKV, AVI · up to 300 MB / 20 minutes</small>
+    </div>
+
+    <div id="editor" class="hidden">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1 1 320px"><video id="pv" controls playsinline style="width:100%;border-radius:12px;background:#000;max-height:340px"></video>
+          <div class="status" id="meta"></div></div>
+        <div style="flex:1 1 320px">
+          <div class="row">
+            <div class="field"><label for="res">Resolution</label><select id="res"></select></div>
+            <div class="field"><label for="qual">Quality</label>
+              <select id="qual"><option value="0.14">🔷 High — very sharp</option><option value="0.085" selected>⚖️ Balanced — recommended</option><option value="0.05">📦 Small — smallest file</option></select></div>
+          </div>
+          <div class="row mt">
+            <div class="field"><label for="fps">Frame rate</label><select id="fps"><option value="30">30 fps</option><option value="24">24 fps</option><option value="15">15 fps (smaller)</option></select></div>
+            <div class="field"><label for="fmt">Output format</label><select id="fmt"><option value="auto">Auto (MP4 if supported)</option><option value="webm">WebM</option></select></div>
+          </div>
+          <div class="row mt">
+            <div class="field"><label for="t0">Start (seconds)</label><input type="number" id="t0" min="0" step="0.1" value="0"></div>
+            <div class="field"><label for="t1">End (seconds)</label><input type="number" id="t1" min="0" step="0.1"></div>
+          </div>
+          <label class="check mt"><input type="checkbox" id="mute"> Remove sound (mute)</label>
+          <div class="status" id="est"></div>
+        </div>
+      </div>
+      <div class="actions"><button class="btn" id="go">🎬 Compress video</button><button class="btn ghost hidden" id="cancel">Cancel</button><button class="btn ghost" id="another">Choose another video</button></div>
+      <div class="notice" id="warn">⚡ Your video is compressed by our Python server (ffmpeg, H.264) — much faster than in a browser. <b>Keep this tab open</b> until it finishes.</div>
+      <div class="progress hidden" id="pg"><div id="bar"></div></div>
+      <div class="status" id="status"></div>
+
+      <div id="result" class="hidden mt">
+        <div class="result-big"><div class="l">Compressed video</div><div class="v" id="saved"></div><div class="l" id="sizes"></div></div>
+        <video id="rv" controls playsinline style="width:100%;border-radius:12px;background:#000;max-height:380px;margin-top:14px"></video>
+        <div class="actions"><button class="btn" id="dl">⬇ Download video</button></div>
+      </div>
+    </div>
+    <div class="privacy-note">🔒 Your video is sent to our server, compressed, and deleted within 30 minutes (right after you finish). We never keep it.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Drop your video in the box.</li>
+      <li>Choose resolution and quality — <b>Balanced</b> works for most videos.</li>
+      <li>Optionally set a start and end time to trim, or remove the sound.</li>
+      <li>Click <b>Compress video</b>, wait until it finishes, then download.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>How long does it take?</summary><p>It usually does not: our server uses ffmpeg, which is often faster than the video length. Upload time depends on your internet speed.</p></details>
+      <details><summary>Will my video turn blurry?</summary><p>Not if you keep quality on High or Balanced. The tool shrinks frames with smooth scaling and uses a good bitrate for the chosen resolution.</p></details>
+      <details><summary>MP4 or WebM?</summary><p>Chrome and Edge can usually save MP4. If your browser can only make WebM, it still plays in Chrome, Edge, Firefox and most phones.</p></details>
+      <details><summary>Does it work on phones?</summary><p>It works on phones too — just keep the page open while the video uploads.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let file, url, dur = 0, vw = 0, vh = 0, running = false, sig = { cancelled: false }, jobId = null, outUrl = null;
+  const fmtT = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return `${m}:${String(Math.round(s % 60)).padStart(2, '0')}`; };
+  const PRESET = { '0.14': 'high', '0.085': 'balanced', '0.05': 'small' };
+  $('fmt').innerHTML = '<option value="mp4">MP4 (plays everywhere)</option><option value="webm">WebM (smaller, Chrome/Firefox)</option>';
+  $('fps').innerHTML = '<option value="">Keep original</option><option value="30">30 fps</option><option value="24">24 fps</option><option value="15">15 fps (smaller)</option>';
+
+  function estimate() {
+    if (!dur) return;
+    const t0 = Math.max(0, +$('t0').value || 0), t1 = Math.min(dur, +$('t1').value || dur), len = Math.max(0, t1 - t0);
+    $('est').innerHTML = len > 0 ? `Length after trimming: <b>${fmtT(len)}</b> · the server picks the sharpest settings for the quality you chose` : '⚠️ End time must be after start time.';
+  }
+  TN.dropzone($('drop'), async files => {
+    file = files[0]; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(file);
+    const v = $('pv'); v.src = url;
+    let ok = true;
+    try { await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('read')); }); } catch (e) { ok = false; }
+    if (ok) { dur = await TN.videoDuration(v); vw = v.videoWidth; vh = v.videoHeight; }
+    else { dur = 0; vw = vh = 0; TN.toast('Preview not available for this format, but the server can still compress it.'); }
+    $('meta').textContent = `${file.name} · ${vw ? vw + '×' + vh + ' · ' : ''}${dur ? fmtT(dur) + ' · ' : ''}${TN.formatBytes(file.size)}`;
+    const heights = [1080, 720, 480, 360, 240].filter(h => !vh || h < vh);
+    $('res').innerHTML = `<option value="">Original${vh ? ' (' + vh + 'p)' : ''}</option>` + heights.map(h => `<option value="${h}">${h}p</option>`).join('');
+    if (vh > 720) $('res').value = '720';
+    $('t0').value = 0; $('t1').value = dur ? dur.toFixed(1) : ''; if (dur) { $('t0').max = dur; $('t1').max = dur; }
+    $('drop').classList.add('hidden'); $('editor').classList.remove('hidden'); $('result').classList.add('hidden'); $('status').textContent = '';
+    estimate();
+  }, 'video/');
+  ['t0', 't1'].forEach(id => { $(id).oninput = estimate; });
+  $('another').onclick = () => { if (running) return; $('editor').classList.add('hidden'); $('drop').classList.remove('hidden'); };
+  $('cancel').onclick = () => { sig.cancelled = true; if (jobId) fetch('/api/job/' + jobId + '/cancel', { method: 'POST' }); $('status').textContent = 'Cancelling…'; };
+
+  $('go').onclick = async () => {
+    if (running) return;
+    const t0 = +$('t0').value || 0, t1 = +$('t1').value || 0;
+    if (dur && t1 && t1 - t0 <= 0.2) return TN.toast('Choose a valid start and end time');
+    running = true; sig = { cancelled: false }; $('go').disabled = true; $('cancel').classList.remove('hidden'); $('result').classList.add('hidden'); $('pg').classList.remove('hidden'); $('bar').style.width = '0%';
+    try {
+      const fd = new FormData();
+      fd.append('file', file); fd.append('preset', PRESET[$('qual').value] || 'balanced'); fd.append('height', $('res').value || '');
+      fd.append('fps', $('fps').value || ''); fd.append('format', $('fmt').value); fd.append('mute', $('mute').checked ? '1' : '0');
+      if (t0 > 0) fd.append('start', t0);
+      if (dur && t1 && t1 < dur - 0.2) fd.append('length', (t1 - t0).toFixed(2));
+      $('status').textContent = 'Uploading video…';
+      const { job } = await TN.uploadJson('/api/video/compress', fd, p => { $('bar').style.width = (p * 30).toFixed(0) + '%'; $('status').textContent = 'Uploading video… ' + Math.round(p * 100) + '%'; });
+      jobId = job;
+      const done = await TN.pollJob(job, s => { $('bar').style.width = (30 + s.progress * 0.7).toFixed(0) + '%'; $('status').textContent = `Compressing on the server… ${Math.round(s.progress)}%`; }, sig);
+      const dl = await fetch('/api/job/' + job + '/download'); if (!dl.ok) throw new Error('Could not download the result');
+      const blob = await dl.blob();
+      if (outUrl) URL.revokeObjectURL(outUrl); outUrl = URL.createObjectURL(blob);
+      const ext = $('fmt').value === 'webm' ? 'webm' : 'mp4', name = TN.baseName(file.name) + '-compressed.' + ext;
+      $('rv').src = outUrl;
+      const pct = Math.round((1 - blob.size / file.size) * 100);
+      $('saved').textContent = pct > 0 ? `−${pct}% smaller` : 'Done';
+      $('sizes').textContent = `${TN.formatBytes(file.size)} → ${TN.formatBytes(blob.size)} · ${done.result.width}×${done.result.height} · ${ext.toUpperCase()}` + (pct <= 0 ? ' — the original was already small; try “Small” quality or a lower resolution.' : '');
+      $('dl').onclick = () => TN.download(blob, name);
+      $('result').classList.remove('hidden'); $('status').textContent = '✅ Finished.'; $('bar').style.width = '100%';
+    } catch (e) {
+      $('status').textContent = sig.cancelled ? 'Cancelled.' : '⚠️ ' + e.message;
+    }
+    running = false; jobId = null; $('go').disabled = false; $('cancel').classList.add('hidden');
+  };
+</script>
+</body>
+</html>

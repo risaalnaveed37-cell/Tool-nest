@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGPA Calculator – GPA & CGPA Calculator for University Students | ToolNest</title>
+<meta name="description" content="Free CGPA and GPA calculator on a 4.0 scale with credit hours. Add many semesters, see each semester GPA and overall CGPA. Saves automatically.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="cgpa-calculator">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Calculators</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-calc">🎓</div>
+    <div><h1>CGPA Calculator</h1><p>Calculate your semester GPA and overall CGPA with credit hours.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="result-big" id="overall"><div class="l">Your overall CGPA</div><div class="v" id="cgpa">0.00</div><div class="l" id="cgInfo">Add your courses below</div></div>
+    <div class="row mt">
+      <div class="field"><label for="scale">Grading scale</label>
+        <select id="scale"><option value="std">4.0 scale with plus/minus (A, A-, B+ …)</option><option value="simple">4.0 simple scale (A, B, C, D, F)</option></select></div>
+      <div class="field"><label for="prevC">Previous CGPA (optional)</label><input type="number" id="prevC" step="0.01" min="0" max="4" placeholder="e.g. 3.25"></div>
+      <div class="field"><label for="prevH">Previous credit hours (optional)</label><input type="number" id="prevH" min="0" placeholder="e.g. 30"></div>
+    </div>
+    <div id="sems"></div>
+    <div class="actions">
+      <button class="btn" id="addSem">➕ Add semester</button>
+      <button class="btn ghost" id="reset">Reset all</button>
+    </div>
+    <div class="privacy-note">💾 Your courses are saved in this browser so you don't lose them.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose your grading scale.</li>
+      <li>Enter the credit hours and grade for each course.</li>
+      <li>Add more semesters with <b>Add semester</b> to get your overall CGPA.</li>
+      <li>Already have a CGPA from before? Type it with the credit hours to include it.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>How is GPA calculated?</summary><p>GPA = (sum of credit hours × grade points) ÷ total credit hours.</p></details>
+      <details><summary>What is the difference between GPA and CGPA?</summary><p>GPA is for one semester. CGPA is the combined result of all your semesters.</p></details>
+      <details><summary>Is this the same scale my university uses?</summary><p>Many Pakistani universities use the 4.0 scale with A = 4.00, A- = 3.67, B+ = 3.33 and so on. Check your university handbook if your scale is different.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const SCALES = {
+    std: [['A', 4], ['A-', 3.67], ['B+', 3.33], ['B', 3], ['B-', 2.67], ['C+', 2.33], ['C', 2], ['C-', 1.67], ['D+', 1.33], ['D', 1], ['F', 0]],
+    simple: [['A', 4], ['B', 3], ['C', 2], ['D', 1], ['F', 0]],
+  };
+  const blankCourse = () => ({ n: '', ch: 3, g: 'A' });
+  const blankSem = i => ({ name: 'Semester ' + i, courses: [blankCourse(), blankCourse(), blankCourse(), blankCourse()] });
+  let state = TN.store.get('tn-cgpa', null) || { scale: 'std', prevC: '', prevH: '', sems: [blankSem(1)] };
+  const save = () => TN.store.set('tn-cgpa', state);
+  const pts = g => (SCALES[state.scale].find(x => x[0] === g) || [0, 0])[1];
+  const semStats = s => {
+    let q = 0, h = 0;
+    s.courses.forEach(c => { const ch = +c.ch || 0; q += ch * pts(c.g); h += ch; });
+    return { q, h, gpa: h ? q / h : 0 };
+  };
+
+  function recompute() {
+    let q = 0, h = 0;
+    state.sems.forEach((s, i) => {
+      const st = semStats(s); q += st.q; h += st.h;
+      const el = document.getElementById('sg' + i); if (el) el.textContent = `GPA ${st.gpa.toFixed(2)} · ${st.h} credit hrs`;
+    });
+    const pc = parseFloat(state.prevC), ph = parseFloat(state.prevH);
+    if (pc >= 0 && ph > 0) { q += pc * ph; h += ph; }
+    $('cgpa').textContent = h ? (q / h).toFixed(2) : '0.00';
+    $('cgInfo').textContent = h ? `${h} total credit hours · ${state.sems.length} semester${state.sems.length > 1 ? 's' : ''}` : 'Add your courses below';
+    save();
+  }
+
+  function build() {
+    $('scale').value = state.scale; $('prevC').value = state.prevC; $('prevH').value = state.prevH;
+    const wrap = $('sems'); wrap.innerHTML = '';
+    state.sems.forEach((s, si) => {
+      const box = document.createElement('div'); box.className = 'card mt'; box.style.boxShadow = 'none';
+      box.innerHTML = `<div class="row" style="align-items:center;margin-bottom:10px">
+          <div class="field" style="flex:2 1 200px"><input type="text" value="${TN.esc(s.name)}" aria-label="Semester name" style="font-weight:700"></div>
+          <div class="saving" id="sg${si}" style="flex:1 1 160px"></div>
+          ${state.sems.length > 1 ? '<button class="btn ghost small" data-del>Remove semester</button>' : ''}
+        </div>
+        <table class="table"><thead><tr><th>Course (optional)</th><th style="width:110px">Credit hrs</th><th style="width:110px">Grade</th><th style="width:44px"></th></tr></thead><tbody></tbody></table>
+        <div class="actions" style="margin-top:10px"><button class="btn ghost small" data-add>➕ Add course</button></div>`;
+      box.querySelector('input').oninput = e => { s.name = e.target.value; save(); };
+      const tb = box.querySelector('tbody');
+      s.courses.forEach((c, ci) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="text" value="${TN.esc(c.n)}" placeholder="e.g. Programming Fundamentals"></td>
+          <td><input type="number" min="0" max="12" step="0.5" value="${c.ch}"></td>
+          <td><select>${SCALES[state.scale].map(([g]) => `<option ${g === c.g ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
+          <td><button class="icon-btn" title="Remove course" style="width:34px;height:34px">✕</button></td>`;
+        const [n, ch, g] = tr.querySelectorAll('input,select');
+        n.oninput = () => { c.n = n.value; save(); };
+        ch.oninput = () => { c.ch = ch.value; recompute(); };
+        g.onchange = () => { c.g = g.value; recompute(); };
+        tr.querySelector('button').onclick = () => { s.courses.splice(ci, 1); build(); };
+        tb.append(tr);
+      });
+      box.querySelector('[data-add]').onclick = () => { s.courses.push(blankCourse()); build(); };
+      const del = box.querySelector('[data-del]'); if (del) del.onclick = () => { state.sems.splice(si, 1); build(); };
+      wrap.append(box);
+    });
+    recompute();
+  }
+  $('scale').onchange = () => {
+    state.scale = $('scale').value;
+    state.sems.forEach(s => s.courses.forEach(c => { if (!SCALES[state.scale].some(x => x[0] === c.g)) c.g = SCALES[state.scale][0][0]; }));
+    build();
+  };
+  $('prevC').oninput = () => { state.prevC = $('prevC').value; recompute(); };
+  $('prevH').oninput = () => { state.prevH = $('prevH').value; recompute(); };
+  $('addSem').onclick = () => { state.sems.push(blankSem(state.sems.length + 1)); build(); };
+  $('reset').onclick = () => { if (confirm('Clear all semesters and start again?')) { state = { scale: state.scale, prevC: '', prevH: '', sems: [blankSem(1)] }; build(); } };
+  build();
+</script>
+</body>
+</html>

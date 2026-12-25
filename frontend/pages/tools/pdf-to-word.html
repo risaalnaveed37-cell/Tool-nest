@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Word Converter – Convert PDF to DOCX Online Free | ToolNest</title>
+<meta name="description" content="Convert PDF to an editable Word document (.docx) online for free. Keeps text, tables and pictures.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="pdf-to-word">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › PDF Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-pdf">📃</div>
+    <div><h1>PDF to Word</h1><p>Turn a PDF into an editable Word document (.docx).</p></div>
+  </div>
+
+  <section class="card">
+    <div class="drop" id="drop">
+      <input type="file" accept="application/pdf,.pdf">
+      <div class="big">📄</div><strong>Drop a PDF here or click to choose</strong>
+      <small>Up to 60 MB · up to 300 pages</small>
+    </div>
+    <div id="editor" class="hidden">
+      <div class="file-item"><div class="thumb">📄</div><div class="meta"><div class="name" id="fname"></div><div class="sub" id="finfo"></div></div></div>
+      <div class="status" id="status"></div>
+      <div class="progress"><div id="bar" style="width:0%"></div></div>
+      <div class="actions">
+        <button class="btn" id="go">Convert to Word</button>
+        <button class="btn ghost" id="reset">Choose another PDF</button>
+      </div>
+    </div>
+    <div class="privacy-note">🔒 Your PDF is sent to our Python server, converted, and deleted right after. We never keep it.</div>
+  </section>
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose or drop a PDF.</li><li>Click <b>Convert to Word</b>.</li><li>Wait a little (long PDFs take longer), then your .docx downloads.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Will the layout stay the same?</summary><p>Text, tables, pictures and fonts are kept as closely as possible. Very complicated designs may need small fixes in Word.</p></details>
+      <details><summary>My PDF is a scan or photo. Why does it fail?</summary><p>A scanned PDF has no real text inside, only pictures. Use the <a href="/tools/image-to-text">Text Extractor (OCR)</a> to read it first.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let file;
+  TN.dropzone($('drop'), async files => {
+    file = files[0];
+    $('fname').textContent = file.name; $('finfo').textContent = TN.formatBytes(file.size); $('status').textContent = ''; $('bar').style.width = '0%';
+    $('drop').classList.add('hidden'); $('editor').classList.remove('hidden');
+  }, 'application/pdf');
+  $('reset').onclick = () => { $('editor').classList.add('hidden'); $('drop').classList.remove('hidden'); };
+  $('go').onclick = async () => {
+    const btn = $('go'); btn.disabled = true; $('bar').style.width = '5%'; $('status').textContent = 'Uploading…';
+    let fake = 0, t = null;
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const r = await TN.upload('/api/pdf/to-word', fd, p => {
+        $('bar').style.width = Math.round(5 + p * 30) + '%';
+        if (p >= 1 && !t) { $('status').textContent = 'Converting on the server… this can take a minute for long PDFs.'; fake = 35; t = setInterval(() => { fake = Math.min(92, fake + 1.5); $('bar').style.width = fake + '%'; }, 700); }
+      });
+      TN.download(r.blob, TN.baseName(file.name) + '.docx');
+      $('bar').style.width = '100%'; $('status').textContent = `✅ Done: ${r.meta.pages} page${r.meta.pages > 1 ? 's' : ''} converted (${TN.formatBytes(r.blob.size)}).`;
+    } catch (e) { $('status').textContent = '⚠️ ' + e.message; $('bar').style.width = '0%'; }
+    clearInterval(t); btn.disabled = false;
+  };
+</script>
+</body>
+</html>

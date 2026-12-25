@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percentage Calculator – Percent of a Number, Increase, Decrease, Discount | ToolNest</title>
+<meta name="description" content="Free online percentage calculator. Find X% of a number, what percent one number is of another, percentage change, discounts and marks percentage.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="percentage-calculator">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Calculators</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-calc">％</div>
+    <div><h1>Percentage Calculator</h1><p>Marks, discounts, increase and decrease — solved instantly.</p></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <section class="card"><h2 style="font-size:18px">What is X% of Y?</h2>
+      <div class="row"><div class="field"><label>Percent (%)</label><input type="number" id="a1" placeholder="20"></div><div class="field"><label>Of number</label><input type="number" id="b1" placeholder="500"></div></div>
+      <div class="result-big mt"><div class="v" id="r1" style="font-size:32px">—</div></div></section>
+    <section class="card"><h2 style="font-size:18px">X is what % of Y? <small style="color:var(--muted);font-weight:500">(marks %)</small></h2>
+      <div class="row"><div class="field"><label>Obtained / part (X)</label><input type="number" id="a2" placeholder="425"></div><div class="field"><label>Total (Y)</label><input type="number" id="b2" placeholder="500"></div></div>
+      <div class="result-big mt"><div class="v" id="r2" style="font-size:32px">—</div></div></section>
+    <section class="card"><h2 style="font-size:18px">Percentage increase / decrease</h2>
+      <div class="row"><div class="field"><label>From</label><input type="number" id="a3" placeholder="80"></div><div class="field"><label>To</label><input type="number" id="b3" placeholder="100"></div></div>
+      <div class="result-big mt"><div class="v" id="r3" style="font-size:32px">—</div><div class="l" id="r3l"></div></div></section>
+    <section class="card"><h2 style="font-size:18px">Discount / add tax</h2>
+      <div class="row"><div class="field"><label>Price</label><input type="number" id="a4" placeholder="2000"></div><div class="field"><label>Percent (%)</label><input type="number" id="b4" placeholder="15"></div></div>
+      <div class="stats mt"><div class="stat"><b id="r4a" style="font-size:20px">—</b><span>After discount</span></div><div class="stat"><b id="r4b" style="font-size:20px">—</b><span>You save</span></div><div class="stat"><b id="r4c" style="font-size:20px">—</b><span>After adding %</span></div></div></section>
+  </div>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Pick the calculator that matches your question.</li>
+      <li>Type your numbers.</li>
+      <li>The answer appears instantly — no button needed.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>How do I calculate marks percentage?</summary><p>Use the second calculator: type your obtained marks as X and the total marks as Y. For 425 out of 500 the answer is 85%.</p></details>
+      <details><summary>How do I find a discount price?</summary><p>Use the last calculator. Enter the price and the discount percent to see the new price and how much you save.</p></details>
+      <details><summary>How is percentage change calculated?</summary><p>Change = (new − old) ÷ old × 100.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const n = id => { const v = $(id).value; return v === '' ? NaN : +v; };
+  const f = x => isFinite(x) ? (+x.toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 }) : '—';
+  function calc() {
+    $('r1').textContent = f(n('a1') * n('b1') / 100);
+    $('r2').textContent = n('b2') ? f(n('a2') / n('b2') * 100) + '%' : '—';
+    const from = n('a3'), to = n('b3');
+    if (isFinite(from) && isFinite(to) && from !== 0) {
+      const ch = (to - from) / Math.abs(from) * 100;
+      $('r3').textContent = (ch > 0 ? '+' : '') + f(ch) + '%'; $('r3l').textContent = ch > 0 ? '📈 Increase' : ch < 0 ? '📉 Decrease' : 'No change';
+    } else { $('r3').textContent = '—'; $('r3l').textContent = ''; }
+    const p = n('a4'), pc = n('b4');
+    $('r4a').textContent = f(p - p * pc / 100); $('r4b').textContent = f(p * pc / 100); $('r4c').textContent = f(p + p * pc / 100);
+  }
+  document.querySelectorAll('input').forEach(i => i.oninput = calc);
+  calc();
+</script>
+</body>
+</html>

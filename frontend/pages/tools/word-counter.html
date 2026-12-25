@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Counter – Count Words & Characters Online Free | ToolNest</title>
+<meta name="description" content="Free online word counter. Count words, characters, sentences, paragraphs and see reading time instantly. Great for essays, assignments and social media posts.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .limits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .limit { font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+  .limit.over { background: #fde3de; color: #a3321f; }
+  .kw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .kw span { background: var(--primary-soft); color: var(--ink); border-radius: 8px; padding: 3px 9px; font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body data-root="/" data-tool="word-counter">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Text Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-text">📝</div>
+    <div><h1>Word Counter</h1><p>Count words, characters and reading time as you type.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><b id="words">0</b><span>Words</span></div>
+      <div class="stat"><b id="chars">0</b><span>Characters</span></div>
+      <div class="stat"><b id="noSpace">0</b><span>Without spaces</span></div>
+      <div class="stat"><b id="sentences">0</b><span>Sentences</span></div>
+      <div class="stat"><b id="paras">0</b><span>Paragraphs</span></div>
+      <div class="stat"><b id="read">0 min</b><span>Reading time</span></div>
+    </div>
+    <textarea id="text" class="mt" style="min-height:280px" placeholder="Type or paste your text here…" dir="auto"></textarea>
+    <div class="limits" id="limits"></div>
+    <div class="mt"><span class="label">Most used words</span><div class="kw" id="kw"><span style="background:none;color:var(--muted);font-weight:500">Start typing to see them</span></div></div>
+    <div class="actions">
+      <button class="btn ghost" id="copy">📋 Copy text</button>
+      <button class="btn ghost" id="clear">Clear</button>
+    </div>
+    <div class="privacy-note">💾 Your text is kept in this browser so you don't lose it if you refresh.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Type or paste your text in the box.</li>
+      <li>Counts update instantly as you type.</li>
+      <li>Check the limit badges for Twitter/X, Instagram and more.</li></ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>How is reading time calculated?</summary><p>We use an average reading speed of 200 words per minute.</p></details>
+      <details><summary>Does it work with Urdu?</summary><p>Yes. Words are counted by spaces, so Urdu and other languages work too.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const LIMITS = [['X / Twitter', 280], ['Instagram caption', 2200], ['Meta description', 160], ['LinkedIn post', 3000], ['SMS', 160]];
+  const STOP = new Set('the a an and or but of to in on at for is are was were be been it this that with as by from i you he she we they my your our their me him her us them not no so if then than do does did have has had will would can could should'.split(' '));
+  const ta = $('text');
+  try { ta.value = localStorage.getItem('tn-wordcounter') || ''; } catch (e) {}
+
+  function update() {
+    const t = ta.value;
+    const words = t.trim() ? t.trim().split(/\s+/) : [];
+    $('words').textContent = words.length;
+    $('chars').textContent = t.length;
+    $('noSpace').textContent = t.replace(/\s/g, '').length;
+    $('sentences').textContent = t.trim() ? (t.match(/[^.!?۔؟]+[.!?۔؟]+|[^.!?۔؟]+$/g) || []).filter(s => s.trim()).length : 0;
+    $('paras').textContent = t.trim() ? t.split(/\n\s*\n/).filter(p => p.trim()).length : 0;
+    const mins = words.length / 200;
+    $('read').textContent = mins < 1 ? Math.ceil(mins * 60) + ' sec' : Math.round(mins) + ' min';
+    $('limits').innerHTML = LIMITS.map(([n, l]) => `<span class="limit ${t.length > l ? 'over' : ''}">${n}: ${t.length}/${l}</span>`).join('');
+    const freq = {};
+    words.forEach(w => { w = w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); if (w.length > 2 && !STOP.has(w)) freq[w] = (freq[w] || 0) + 1; });
+    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    $('kw').innerHTML = top.length ? top.map(([w, c]) => `<span>${w.replace(/</g, '&lt;')} × ${c}</span>`).join('') : '<span style="background:none;color:var(--muted);font-weight:500">Start typing to see them</span>';
+    try { localStorage.setItem('tn-wordcounter', t); } catch (e) {}
+  }
+  ta.oninput = update;
+  $('copy').onclick = () => TN.copy(ta.value);
+  $('clear').onclick = () => { ta.value = ''; update(); ta.focus(); };
+  update();
+</script>
+</body>
+</html>

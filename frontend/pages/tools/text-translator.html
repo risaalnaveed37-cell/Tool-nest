@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language Translator – Translate English to Urdu, Arabic, Hindi & More Free | ToolNest</title>
+<meta name="description" content="Free online translator. Translate text between English, Urdu, Arabic, Hindi, Punjabi, French, German, Spanish and 20+ languages. Copy or listen to the result.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="text-translator">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Text Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-text">🌐</div>
+    <div><h1>Language Translator</h1><p>Translate text between English, Urdu, Arabic and 20+ languages.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div class="field"><label for="src">From</label><select id="src"></select></div>
+      <button class="icon-btn" id="swap" title="Swap languages" style="margin-bottom:2px">⇄</button>
+      <div class="field"><label for="dst">To</label><select id="dst"></select></div>
+    </div>
+    <div class="row mt" style="align-items:flex-start">
+      <div class="field" style="flex:1 1 300px"><textarea id="input" dir="auto" maxlength="5000" placeholder="Type or paste text to translate…" style="min-height:220px"></textarea>
+        <div class="status" id="cc">0 / 5000</div></div>
+      <div class="field" style="flex:1 1 300px"><textarea id="output" dir="auto" readonly placeholder="Translation appears here…" style="min-height:220px;background:var(--surface-2)"></textarea>
+        <div class="status" id="msg"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="go">🌐 Translate</button>
+      <button class="btn ghost" id="copy">📋 Copy</button>
+      <button class="btn ghost" id="listen">🔊 Listen</button>
+      <button class="btn ghost" id="clear">Clear</button>
+    </div>
+    <div class="notice">ℹ️ This tool uses the free MyMemory translation service. The text you type is sent to our Python server, which forwards it to that service (ToolNest does not store it). Please don't translate private or confidential text. Machine translation can make mistakes.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Choose the language you are translating from and to.</li>
+      <li>Type or paste your text (up to 5000 characters).</li>
+      <li>Click <b>Translate</b>, then copy or listen to the result.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Is the translation always correct?</summary><p>Machine translation is a good guide for everyday text, but it can make mistakes. For important documents, ask a professional.</p></details>
+      <details><summary>Is there a daily limit?</summary><p>The free translation service has a daily limit. If you reach it, try again the next day.</p></details>
+      <details><summary>Is my text private?</summary><p>Your text is sent to the MyMemory translation service to get the translation, so please avoid confidential content.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const LANGS = [['en', 'English'], ['ur', 'Urdu (اردو)'], ['ar', 'Arabic (العربية)'], ['hi', 'Hindi (हिन्दी)'], ['pa', 'Punjabi'], ['fa', 'Persian (فارسی)'], ['bn', 'Bengali'],
+    ['fr', 'French'], ['de', 'German'], ['es', 'Spanish'], ['it', 'Italian'], ['pt', 'Portuguese'], ['ru', 'Russian'], ['tr', 'Turkish'], ['zh-CN', 'Chinese (Simplified)'],
+    ['ja', 'Japanese'], ['ko', 'Korean'], ['id', 'Indonesian'], ['nl', 'Dutch'], ['sv', 'Swedish'], ['pl', 'Polish'], ['ps', 'Pashto'], ['sd', 'Sindhi']];
+  $('src').innerHTML = '<option value="Autodetect">Detect language</option>' + LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  $('dst').innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  $('src').value = 'en'; $('dst').value = 'ur';
+
+  let busy = false;
+  $('go').onclick = async () => {
+    const text = $('input').value.trim(); if (!text) return TN.toast('Type some text first');
+    if (busy) return; busy = true; $('go').disabled = true; $('msg').textContent = 'Translating…';
+    const from = $('src').value, to = $('dst').value;
+    try {
+      if (from === to) { $('output').value = text; $('msg').textContent = ''; }
+      else {
+        const r = await TN.api('/api/translate', { text, src: from, dst: to });
+        $('output').value = r.text; $('msg').textContent = '✅ Done';
+      }
+    } catch (e) {
+      $('msg').textContent = '⚠️ ' + e.message;
+    }
+    busy = false; $('go').disabled = false;
+  };
+  $('input').oninput = () => $('cc').textContent = `${$('input').value.length} / 5000`;
+  $('swap').onclick = () => {
+    if ($('src').value === 'Autodetect') return TN.toast('Choose a source language to swap');
+    const a = $('src').value; $('src').value = $('dst').value; $('dst').value = a;
+    const t = $('input').value; $('input').value = $('output').value; $('output').value = t; $('input').oninput();
+  };
+  $('copy').onclick = () => $('output').value ? TN.copy($('output').value) : TN.toast('Nothing to copy yet');
+  $('listen').onclick = () => {
+    if (!$('output').value) return TN.toast('Translate something first');
+    if (!('speechSynthesis' in window)) return TN.toast('Speech is not supported in this browser');
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance($('output').value); u.lang = $('dst').value; speechSynthesis.speak(u);
+  };
+  $('clear').onclick = () => { $('input').value = ''; $('output').value = ''; $('msg').textContent = ''; $('input').oninput(); $('input').focus(); };
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text to Speech – Listen to Text Read Aloud Free | ToolNest</title>
+<meta name="description" content="Convert text to speech online for free. Choose voice and speed and listen to any text read aloud. Works in your browser, no sign-up.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="text-to-speech">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Text Tools</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-text">🔊</div>
+    <div><h1>Text to Speech</h1><p>Listen to any text read aloud in your chosen voice.</p></div>
+  </div>
+
+  <section class="card">
+    <textarea id="text" placeholder="Type or paste the text you want to hear…" dir="auto" style="min-height:200px"></textarea>
+    <div class="row mt">
+      <div class="field" style="flex:2 1 260px"><label for="voice">Voice</label><select id="voice"></select></div>
+      <div class="field"><label for="rate">Speed: <span id="rv">1.0</span>×</label><input type="range" id="rate" min="0.5" max="2" step="0.1" value="1"></div>
+      <div class="field"><label for="pitch">Pitch: <span id="pv">1.0</span></label><input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="play">▶ Listen</button>
+      <button class="btn ghost" id="pause">⏸ Pause</button>
+      <button class="btn ghost" id="stop">⏹ Stop</button>
+    </div>
+    <div class="notice hidden" id="nov">Your device has no voice for this language. Pick another voice from the list, or install the language voice in your device settings.</div>
+    <div class="privacy-note">🔒 The voice runs on your own device. Your text is never sent anywhere.</div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Type or paste your text.</li>
+      <li>Pick a voice, speed and pitch.</li>
+      <li>Click <b>Listen</b>. Use Pause or Stop any time.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>Why is there no Urdu voice?</summary><p>Voices come from your phone or computer. Install an Urdu voice in your device language settings and it will appear in the list.</p></details>
+      <details><summary>Can I download the audio?</summary><p>Not yet. Browser voices can only be played, not saved.</p></details>
+      <details><summary>Is it free?</summary><p>Yes, completely free with no limits.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  if (!('speechSynthesis' in window)) { $('play').disabled = true; $('voice').innerHTML = '<option>Not supported in this browser</option>'; TN.toast('⚠️ Your browser does not support speech'); }
+  let voices = [];
+  function loadVoices() {
+    voices = speechSynthesis.getVoices();
+    $('voice').innerHTML = voices.map((v, i) => `<option value="${i}">${TN.esc(v.name)} — ${TN.esc(v.lang)}</option>`).join('') || '<option>Default voice</option>';
+    const pref = voices.findIndex(v => v.lang.toLowerCase().startsWith(navigator.language.slice(0, 2).toLowerCase()));
+    if (pref >= 0) $('voice').value = pref;
+  }
+  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  $('rate').oninput = () => $('rv').textContent = (+$('rate').value).toFixed(1);
+  $('pitch').oninput = () => $('pv').textContent = (+$('pitch').value).toFixed(1);
+  $('play').onclick = () => {
+    const t = $('text').value.trim(); if (!t) return TN.toast('Type some text first');
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    const v = voices[+$('voice').value]; if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = +$('rate').value; u.pitch = +$('pitch').value;
+    u.onerror = () => $('nov').classList.remove('hidden');
+    speechSynthesis.speak(u);
+  };
+  $('pause').onclick = () => { if (speechSynthesis.speaking && !speechSynthesis.paused) { speechSynthesis.pause(); $('pause').textContent = '▶ Resume'; } else { speechSynthesis.resume(); $('pause').textContent = '⏸ Pause'; } };
+  $('stop').onclick = () => { speechSynthesis.cancel(); $('pause').textContent = '⏸ Pause'; };
+  window.addEventListener('beforeunload', () => speechSynthesis.cancel());
+</script>
+</body>
+</html>

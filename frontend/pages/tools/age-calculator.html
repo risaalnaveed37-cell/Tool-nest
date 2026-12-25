@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Age Calculator – Calculate Exact Age in Years, Months and Days | ToolNest</title>
+<meta name="description" content="Free age calculator. Enter your date of birth to get your exact age in years, months, days, plus days until your next birthday.">
+<link rel="icon" href="/static/favicon.svg">
+<meta name="theme-color" content="#4f46e5">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-root="/" data-tool="age-calculator">
+<main class="wrap tool-page">
+  <div class="crumbs"><a href="/">Home</a> › Calculators</div>
+  <div class="tool-head">
+    <div class="tool-icon cat-calc">🎂</div>
+    <div><h1>Age Calculator</h1><p>Find your exact age and when your next birthday is.</p></div>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <div class="field"><label for="dob">Date of birth</label><input type="date" id="dob"></div>
+      <div class="field"><label for="at">Calculate age on</label><input type="date" id="at"></div>
+    </div>
+    <div id="out" class="hidden">
+      <div class="result-big mt"><div class="l">Your age</div><div class="v" id="ymd"></div></div>
+      <div class="stats mt" id="stats"></div>
+      <div class="notice" id="bday" style="background:#eef0ff;border-color:#d9defa;color:#3b3f8f"></div>
+    </div>
+    <div class="status" id="err"></div>
+  </section>
+
+  <section class="info">
+    <div class="card"><h2>How to use</h2><ol>
+      <li>Pick your date of birth.</li>
+      <li>Leave the second date as today, or choose another date to find the age on that day.</li>
+      <li>See your exact age and days until your next birthday.</li>
+    </ol></div>
+    <div class="card"><h2>FAQ</h2>
+      <details><summary>How is exact age calculated?</summary><p>We count full years, then the remaining full months, then the remaining days, using the real number of days in each month.</p></details>
+      <details><summary>Can I find my age on a past or future date?</summary><p>Yes. Change the "Calculate age on" date.</p></details>
+      <details><summary>Is my date of birth stored?</summary><p>No. Everything is calculated in your browser.</p></details>
+    </div>
+  </section>
+  <div id="related"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const today = new Date();
+  $('at').value = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  $('dob').max = $('at').value;
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return { y, m, d, t: Date.UTC(y, m - 1, d) }; };
+  const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();   // days in month m (1-12)
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  function calc() {
+    $('err').textContent = '';
+    if (!$('dob').value || !$('at').value) { $('out').classList.add('hidden'); return; }
+    const b = parse($('dob').value), a = parse($('at').value);
+    if (b.t > a.t) { $('out').classList.add('hidden'); $('err').textContent = '⚠️ Date of birth must be before the other date.'; return; }
+    let y = a.y - b.y, m = a.m - b.m, d = a.d - b.d;
+    if (d < 0) { m--; d += dim(a.m === 1 ? a.y - 1 : a.y, a.m === 1 ? 12 : a.m - 1); }
+    if (m < 0) { y--; m += 12; }
+    const days = Math.round((a.t - b.t) / 864e5);
+    $('ymd').textContent = `${plural(y, 'year')} ${plural(m, 'month')} ${plural(d, 'day')}`;
+    const fmt = n => n.toLocaleString('en-US');
+    $('stats').innerHTML = [[fmt(y * 12 + m), 'Total months'], [fmt(Math.floor(days / 7)), 'Total weeks'], [fmt(days), 'Total days'], [fmt(days * 24), 'Total hours'], [fmt(days * 1440), 'Total minutes']]
+      .map(([v, l]) => `<div class="stat"><b style="font-size:21px">${v}</b><span>${l}</span></div>`).join('');
+    // next birthday
+    let ny = a.y; let next = Date.UTC(ny, b.m - 1, b.d);
+    if (next < a.t) { ny++; next = Date.UTC(ny, b.m - 1, b.d); }
+    const left = Math.round((next - a.t) / 864e5);
+    const wd = new Date(b.t).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+    const nwd = new Date(next).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    $('bday').innerHTML = left === 0 ? `🎉 <b>Happy Birthday!</b> You were born on a <b>${wd}</b>.`
+      : `🎈 Next birthday in <b>${plural(left, 'day')}</b> — ${nwd}.<br>You were born on a <b>${wd}</b>.`;
+    $('out').classList.remove('hidden');
+  }
+  $('dob').oninput = calc; $('at').oninput = calc;
+</script>
+</body>
+</html>
